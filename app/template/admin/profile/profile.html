@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REQSched | Profile</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../../static/css/shared/privacy.css" />
+  <link rel="stylesheet" href="../../../static/css/shared/layout.css" />
+  <link rel="stylesheet" href="../../../static/css/admin/profile/profile.css" />
+</head>
+<body data-page="profile">
+
+  <div class="app">
+    <aside data-sidebar></aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="welcome">Welcome to REQSched</h1>
+          <p>Profile | Manage your account details, profile picture and password</p>
+        </div>
+        <a data-user-chip></a>
+      </header>
+
+      <main class="content">
+        <div class="grid">
+
+          <!-- profile picture -->
+          <section class="card c-avatar" aria-labelledby="h-avatar">
+            <h2 id="h-avatar">Profile picture</h2>
+            <div class="avatar-wrap">
+              <div class="avatar" id="avatar"></div>
+              <button type="button" class="avatar-btn" id="avatarBtn" aria-label="Change profile picture">
+                <svg class="icon"><use href="#i-camera"/></svg>
+              </button>
+            </div>
+            <p class="card-hint">JPG, PNG or WebP, up to 2 MB.</p>
+          </section>
+
+          <!-- personal information -->
+          <section class="card c-info" aria-labelledby="h-info">
+            <div class="card-head">
+              <h2 id="h-info">Personal information</h2>
+              <button type="button" class="icon-btn" id="editInfo" aria-pressed="false" aria-label="Edit personal information" title="Edit">
+                <svg class="icon"><use href="#i-pencil-square"/></svg>
+              </button>
+            </div>
+            <form id="infoForm" novalidate autocomplete="off">
+              <div class="row-2">
+                <div class="field"><label for="first">First Name</label>
+                  <input class="input" id="first" name="first" placeholder="First Name" readonly /></div>
+                <div class="field"><label for="last">Last Name</label>
+                  <input class="input" id="last" name="last" placeholder="Last Name" readonly /></div>
+              </div>
+              <div class="row-2">
+                <div class="field"><label for="middle">Middle Initial</label>
+                  <input class="input" id="middle" name="middle" placeholder="Middle Initial" readonly /></div>
+                <div class="field"><label for="suffix">Suffix</label>
+                  <input class="input" id="suffix" name="suffix" placeholder="Suffix (Jr., Sr., III)" readonly /></div>
+              </div>
+              <p class="card-hint" id="infoHint">Click the pencil to edit your information.</p>
+              <div class="card-actions" id="infoActions" hidden>
+                <button type="submit" class="btn btn-primary btn-sm" id="infoSave">Save changes</button>
+                <button type="button" class="btn btn-outline btn-sm" id="infoCancel">Cancel</button>
+              </div>
+            </form>
+          </section>
+
+          <!-- change password -->
+          <section class="card c-pw" aria-labelledby="h-pw">
+            <h2 id="h-pw">Change password</h2>
+
+            <div id="pwIdle">
+              <p class="card-hint">Use a strong password that you don't use anywhere else.</p>
+              <button type="button" class="btn btn-outline" id="pwStart">
+                <svg class="icon"><use href="#i-lock-closed"/></svg>Change password
+              </button>
+            </div>
+
+            <form id="pwForm" novalidate autocomplete="off" hidden>
+              <div class="field"><label for="pw-current">Current password</label>
+                <div class="input-wrap">
+                  <input class="input" type="password" id="pw-current" name="current" maxlength="16" autocomplete="current-password" />
+                  <button type="button" class="eye" aria-label="Show password"><svg class="icon icon-solid"><use href="#i-eye-slash-solid"/></svg></button>
+                </div></div>
+              <div class="field"><label for="pw-new">New password</label>
+                <div class="input-wrap">
+                  <input class="input" type="password" id="pw-new" name="next" maxlength="16" autocomplete="new-password" />
+                  <button type="button" class="eye" aria-label="Show password"><svg class="icon icon-solid"><use href="#i-eye-slash-solid"/></svg></button>
+                </div></div>
+              <div class="field"><label for="pw-confirm">Confirm new password</label>
+                <div class="input-wrap">
+                  <input class="input" type="password" id="pw-confirm" name="confirm" maxlength="16" autocomplete="new-password" />
+                  <button type="button" class="eye" aria-label="Show password"><svg class="icon icon-solid"><use href="#i-eye-slash-solid"/></svg></button>
+                </div></div>
+
+              <div class="pw-rules">
+                <strong>Password must have:</strong>
+                <ul class="checklist" aria-label="Password rules">
+                  <li data-rule="len"><span class="chk"><svg class="icon"><use href="#i-check"/></svg></span>12 to 16 characters</li>
+                  <li data-rule="mix"><span class="chk"><svg class="icon"><use href="#i-check"/></svg></span>Upper and lower case letters, a number and a symbol</li>
+                  <li class="info"><span class="chk"></span>Not used on your last 5 passwords (checked when you save)</li>
+                </ul>
+              </div>
+
+              <div class="card-actions">
+                <button type="submit" class="btn btn-primary" id="pwSave">Update password</button>
+                <button type="button" class="btn btn-outline" id="pwCancel">Cancel</button>
+              </div>
+            </form>
+          </section>
+
+          <!-- account -->
+          <section class="card c-account" aria-labelledby="h-account">
+            <h2 id="h-account">Account</h2>
+            <dl class="details" id="details"></dl>
+            <p class="card-hint">Your role, email and employee ID are managed by an Account Manager.</p>
+          </section>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="../../../static/script/shared/privacy.js"></script>
+  <script src="../../../static/script/shared/layout.js"></script>
+  <script src="../../../static/script/shared/forms.js"></script>
+  <script src="../../../static/script/admin/profile/profile.js"></script>
+</body>
+</html>

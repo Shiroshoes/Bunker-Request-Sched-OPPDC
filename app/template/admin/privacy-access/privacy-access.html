@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REQSched | Privacy &amp; Access</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../../static/css/shared/privacy.css" />
+  <link rel="stylesheet" href="../../../static/css/shared/layout.css" />
+  <link rel="stylesheet" href="../../../static/css/admin/privacy-access/privacy-access.css" />
+</head>
+<body data-page="privacy">
+
+  <div class="app">
+    <aside data-sidebar></aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <h1>Privacy &amp; Access</h1>
+          <p>Admin (Account Manager) &middot; Responsible for privacy settings, who can do what, and how long data is kept. Follows the Data Privacy Act of 2012 (RA 10173).</p>
+        </div>
+        <a data-user-chip></a>
+      </header>
+
+      <main class="content">
+        <div class="two-col">
+
+          <section class="card" aria-labelledby="h-caps">
+            <h2 id="h-caps">Who can do what</h2>
+            <div class="table-scroll">
+              <table class="caps">
+                <thead>
+                  <tr>
+                    <th>Capability</th>
+                    <th class="c">Staff<small>Receiving</small></th>
+                    <th class="c">Manager<small>Releaser</small></th>
+                    <th class="c">Admin<small>Account Manager</small></th>
+                  </tr>
+                </thead>
+                <tbody id="caps"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card settings" aria-labelledby="h-set">
+            <h2 id="h-set">Privacy settings</h2>
+            <div id="switches" class="switches"></div>
+
+            <div class="field dpo">
+              <label for="dpo">Data Protection Officer</label>
+              <div class="input-wrap sel">
+                <select class="input" id="dpo"><option value="">Select staff</option></select>
+                <svg class="icon chev"><use href="#i-chevron-down"/></svg>
+              </div>
+              <small class="field-error" hidden></small>
+            </div>
+
+            <div class="save-row">
+              <button type="button" class="btn btn-primary" id="save" disabled>Save privacy settings</button>
+              <p class="save-hint" id="saveHint">No unsaved changes.</p>
+            </div>
+          </section>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="../../../static/script/shared/privacy.js"></script>
+  <script src="../../../static/script/shared/layout.js"></script>
+  <script src="../../../static/script/shared/forms.js"></script>
+  <script src="../../../static/script/shared/sample-data.js"></script>
+  <script src="../../../static/script/admin/privacy-access/privacy-access.js"></script>
+</body>
+</html>

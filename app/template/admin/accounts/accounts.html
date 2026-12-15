@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REQSched | Account Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../../static/css/shared/privacy.css" />
+  <link rel="stylesheet" href="../../../static/css/shared/layout.css" />
+  <link rel="stylesheet" href="../../../static/css/admin/accounts/accounts.css" />
+</head>
+<body data-page="accounts">
+
+  <div class="app">
+    <aside data-sidebar></aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <h1>Account Management</h1>
+          <p>Account Creation | Editor</p>
+        </div>
+        <a data-user-chip></a>
+      </header>
+
+      <main class="content" id="content" aria-busy="true">
+
+        <div class="page-actions">
+          <button type="button" class="btn btn-primary" id="addBtn">
+            <svg class="icon"><use href="#i-plus"/></svg>Add account
+          </button>
+        </div>
+
+        <section class="stat-cards" id="stats" aria-label="Account totals"></section>
+
+        <div class="filters">
+          <label class="search">
+            <svg class="icon"><use href="#i-magnifying-glass"/></svg>
+            <input type="search" id="search" placeholder="Search Employee ID or Name"
+                   autocomplete="off" spellcheck="false" />
+          </label>
+          <label class="select">
+            <select id="statusFilter" aria-label="Filter by status">
+              <option value="">All statuses</option>
+              <option value="active">Active</option>
+              <option value="off">Deactivated</option>
+            </select>
+            <svg class="icon"><use href="#i-chevron-down"/></svg>
+          </label>
+        </div>
+
+        <div class="table-card">
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Employee ID</th>
+                  <th>Name</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Last sign-in</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div class="pager" id="pager"></div>
+        </div>
+
+        <p class="note">
+          Passwords are never visible to Admin. A reset sends a one-time link to the staff member.
+          Every account change is recorded in the audit log. Sample names shown.
+        </p>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="../../../static/script/shared/privacy.js"></script>
+  <script src="../../../static/script/shared/layout.js"></script>
+  <script src="../../../static/script/shared/forms.js"></script>
+  <script src="../../../static/script/shared/sample-data.js"></script>
+  <script src="../../../static/script/admin/accounts/accounts.js"></script>
+</body>
+</html>

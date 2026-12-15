@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REQSched | Log in</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../static/css/shared/privacy.css" />
+  <link rel="stylesheet" href="../../static/css/login/login.css" />
+  <!-- if JavaScript is off, skip the skeleton and just show the page -->
+  <noscript><style>
+    .skeleton-only { display: none !important; }
+    body.is-loading .hero { display: block; }
+    body.is-loading .features { display: flex; }
+    body.is-loading .login-card { display: block; }
+  </style></noscript>
+</head>
+<body class="is-loading">
+
+  <!-- Heroicons. Only the icons we actually use. -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"/></symbol>
+    <symbol id="i-document-text" viewBox="0 0 24 24"><path d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></symbol>
+    <symbol id="i-eye-slash" viewBox="0 0 24 24"><path d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.894 7.894L21 21m-3.228-3.228-3.65-3.65m0 0a3 3 0 1 0-4.243-4.243m4.242 4.242L9.88 9.88"/></symbol>
+    <!-- solid versions, used for the show/hide password button -->
+    <symbol id="i-eye-solid" viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M1.323 11.447C2.811 6.976 7.028 3.75 12.001 3.75c4.97 0 9.185 3.223 10.675 7.69.12.362.12.752 0 1.113-1.487 4.471-5.705 7.697-10.677 7.697-4.97 0-9.186-3.223-10.675-7.69a1.762 1.762 0 0 1 0-1.113ZM17.25 12a5.25 5.25 0 1 1-10.5 0 5.25 5.25 0 0 1 10.5 0Z"/></symbol>
+    <symbol id="i-eye-slash-solid" viewBox="0 0 24 24"><path d="M3.53 2.47a.75.75 0 0 0-1.06 1.06l18 18a.75.75 0 1 0 1.06-1.06l-18-18ZM22.676 12.553a11.249 11.249 0 0 1-2.631 4.31l-3.099-3.099a5.25 5.25 0 0 0-6.71-6.71L7.759 4.577a11.217 11.217 0 0 1 4.242-.827c4.97 0 9.185 3.223 10.675 7.69.12.362.12.752 0 1.113Z"/><path d="M15.75 12c0 .18-.013.357-.037.53l-4.244-4.243A3.75 3.75 0 0 1 15.75 12ZM12.53 15.713l-4.243-4.244a3.75 3.75 0 0 0 4.244 4.243Z"/><path d="M6.75 12c0-.619.107-1.213.304-1.764l-3.1-3.1a11.25 11.25 0 0 0-2.63 4.31c-.12.362-.12.752 0 1.114 1.489 4.467 5.704 7.69 10.675 7.69 1.5 0 2.933-.294 4.242-.827l-2.477-2.477A5.25 5.25 0 0 1 6.75 12Z"/></symbol>
+    <symbol id="i-envelope" viewBox="0 0 24 24"><path d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"/></symbol>
+    <symbol id="i-lock-closed" viewBox="0 0 24 24"><path d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/></symbol>
+    <symbol id="i-exclamation-circle" viewBox="0 0 24 24"><path d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.75 6 6 9-13.5"/></symbol>
+  </svg>
+
+  <main class="layout">
+
+    <section class="panel-left">
+      <div class="brand">
+        <div class="brand-logo">
+          <img id="brandLogoImg" alt="" hidden />
+          <span id="brandLogoFallback">O</span>
+        </div>
+        <div class="brand-text">
+          <strong id="brandName">REQSched</strong>
+          <span id="brandSub">OPPDC Bataan</span>
+        </div>
+      </div>
+
+      <!-- skeleton, shown while the page loads -->
+      <div class="hero-skeleton skeleton-only" aria-hidden="true">
+        <span class="sk dark h1"></span>
+        <span class="sk dark h1 w80"></span>
+        <span class="sk dark h1 w55"></span>
+        <span class="sk dark line mt"></span>
+        <span class="sk dark line"></span>
+        <span class="sk dark line w70"></span>
+      </div>
+
+      <div class="hero">
+        <h1>Requests for data, scheduled and tracked in one place.</h1>
+        <p>
+          A shared system for the Provincial Planning and Development office to
+          receive requests from other offices, classify them, schedule the work
+          and show progress to requesting offices.
+        </p>
+      </div>
+
+      <div class="features-skeleton skeleton-only" aria-hidden="true">
+        <span class="sk dark line"></span>
+        <span class="sk dark line w80"></span>
+        <span class="sk dark line w90"></span>
+      </div>
+
+      <ul class="features">
+        <li>
+          <svg class="icon"><use href="#i-shield-check"/></svg>
+          Role-based access: each staff member sees only what their role needs
+        </li>
+        <li>
+          <svg class="icon"><use href="#i-document-text"/></svg>
+          Every sign-in and change is recorded in an audit log
+        </li>
+        <li>
+          <svg class="icon"><use href="#i-eye-slash"/></svg>
+          Personal and sensitive data is never shown on the public board
+        </li>
+      </ul>
+
+      <button type="button" class="privacy-link" data-open-privacy>Privacy Policy</button>
+    </section>
+
+    <section class="panel-right">
+
+      <!-- skeleton, shown while the page loads -->
+      <div class="login-skeleton skeleton-only" aria-hidden="true">
+        <span class="sk title"></span>
+        <span class="sk line w55"></span>
+        <span class="sk label"></span>
+        <span class="sk input"></span>
+        <span class="sk label"></span>
+        <span class="sk input"></span>
+        <span class="sk button"></span>
+        <span class="sk line tiny"></span>
+        <span class="sk line tiny w90"></span>
+      </div>
+
+      <form class="login-card" id="loginForm" novalidate>
+        <h2>Welcome to REQSched</h2>
+        <p class="muted">Authorized OPPDC personnel only.</p>
+
+        <div class="alert" id="formAlert" role="alert" hidden>
+          <svg class="icon"><use href="#i-exclamation-circle"/></svg>
+          <span id="formAlertText"></span>
+        </div>
+
+        <div class="field">
+          <label for="account">Account</label>
+          <div class="input-wrap">
+            <svg class="icon lead"><use href="#i-envelope"/></svg>
+            <input type="text" id="account" name="account" placeholder="Account@gmail.com"
+                   inputmode="email" autocomplete="username"
+                   spellcheck="false" autocapitalize="off" required />
+          </div>
+          <small class="hint" id="accountHint" hidden>Special characters aren't allowed here.</small>
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="input-wrap">
+            <svg class="icon lead"><use href="#i-lock-closed"/></svg>
+            <input type="password" id="password" name="password" placeholder="Enter your password"
+                   autocomplete="current-password" required />
+            <button type="button" class="toggle-pw" id="togglePw" aria-label="Show password">
+              <svg class="icon icon-solid" id="togglePwIcon"><use href="#i-eye-slash-solid"/></svg>
+            </button>
+          </div>
+          <small class="hint warn" id="capsHint" hidden>Caps Lock is on.</small>
+        </div>
+
+        <button type="submit" class="btn-login" id="loginBtn">LOG IN</button>
+
+        <p class="disclaimer">
+          By signing in you agree that your activity is logged and that you will
+          handle request data under the Data Privacy Act of 2012 (RA 10173).
+          Sessions end automatically after 10 minutes of inactivity.
+        </p>
+      </form>
+    </section>
+
+  </main>
+
+  <!-- Shown after a successful login, right before the dashboard -->
+  <div class="loader" id="loader" role="status" aria-live="polite" hidden>
+    <div class="loader-box">
+      <div class="loader-mark">
+        <span class="loader-halo"></span>
+        <svg class="loader-ring" viewBox="0 0 100 100" aria-hidden="true">
+          <circle class="ring-track" cx="50" cy="50" r="44"/>
+          <circle class="ring-fill" id="ringFill" cx="50" cy="50" r="44"/>
+        </svg>
+        <div class="loader-logo">
+          <img id="loaderLogoImg" alt="" hidden />
+          <span id="loaderLogoFallback">O</span>
+        </div>
+      </div>
+
+      <strong id="loaderName">REQSched</strong>
+      <p class="loader-sub">Signing you in</p>
+
+      <ul class="loader-steps">
+        <li>
+          <span class="step-mark"><svg class="icon"><use href="#i-check"/></svg></span>
+          Verifying your credentials
+        </li>
+        <li>
+          <span class="step-mark"><svg class="icon"><use href="#i-check"/></svg></span>
+          Checking your role and access
+        </li>
+        <li>
+          <span class="step-mark"><svg class="icon"><use href="#i-check"/></svg></span>
+          Preparing your dashboard
+        </li>
+      </ul>
+
+      <span class="loader-pct" id="loaderPct">0%</span>
+    </div>
+  </div>
+
+  <script src="../../static/script/shared/privacy.js"></script>
+  <script src="../../static/script/login/login.js"></script>
+</body>
+</html>
