@@ -7,29 +7,19 @@ const CONFIG = {
 };
 // The sidebar, user chip, sign-out dialog and idle timeout are in shared/layout.js
 
-// ---- Sample data ----
+// ---- Data ----
 // TODO: replace with a real request, e.g.
 //   const res = await fetch("/api/requests"); return res.json();
 // Each item needs: ref, office, type, status ("On-going" | "Pending"), deadline (a Date).
-// The sample deadlines are set relative to now so the demo always shows every priority.
-function hoursFromNow(h) {
-  const d = new Date();
-  d.setMinutes(0, 0, 0);
-  d.setHours(d.getHours() + h);
-  return d;
-}
-
 async function loadRequests() {
-  return [
-    { ref: "OPPDC-2026-0136", office: "Provincial Assessor’s Office",     type: "Dataset",              status: "On-going", deadline: hoursFromNow(-52) },
-    { ref: "OPPDC-2026-0142", office: "Provincial Health Office",         type: "Dataset",              status: "On-going", deadline: hoursFromNow(-30) },
-    { ref: "OPPDC-2026-0139", office: "Provincial Agriculture Office",    type: "Dataset",              status: "Pending",  deadline: hoursFromNow(8) },
-    { ref: "OPPDC-2026-0144", office: "Provincial Engineering Office",    type: "Other data transaction", status: "Pending",  deadline: hoursFromNow(40) },
-    { ref: "OPPDC-2026-0137", office: "Provincial DRRM Office",           type: "Dataset",              status: "On-going", deadline: hoursFromNow(64) },
-    { ref: "OPPDC-2026-0145", office: "Provincial Treasurer’s Office",    type: "Other data transaction", status: "Pending",  deadline: hoursFromNow(108) },
-    { ref: "OPPDC-2026-0141", office: "Provincial Social Welfare Office", type: "Dataset",              status: "On-going", deadline: hoursFromNow(156) },
-    { ref: "OPPDC-2026-0143", office: "Provincial Tourism Office",        type: "Dataset",              status: "Pending",  deadline: hoursFromNow(360) },
-  ];
+  // Same requests the Staff record and the Manager schedules (shared/request-store.js).
+  // Released ("Complete") requests leave the board.
+  return REQStore.load().requests
+    .filter((r) => r.status !== "Complete")
+    .map((r) => ({
+      ref: r.ref, office: r.office, type: REQStore.typeLabel(r.type), status: r.status,
+      deadline: new Date(r.deadline), priorityMode: r.priorityMode,
+    }));
 }
 
 // ---- Priority rules (from how much time is left) ----
@@ -116,7 +106,11 @@ function withTiming() {
   return requests
     .map((r) => {
       const msLeft = r.deadline.getTime() - now;
-      return { ...r, msLeft, priority: priorityOf(msLeft) };
+      // the Manager can mark a request Urgent / Not urgent; that decision shows here too
+      const priority = r.priorityMode === "urgent" ? "urgent"
+        : r.priorityMode === "notUrgent" && priorityOf(msLeft) === "urgent" ? "high"
+        : priorityOf(msLeft);
+      return { ...r, msLeft, priority };
     })
     .sort((a, b) => a.msLeft - b.msLeft); // nearest deadline first, overdue on top
 }

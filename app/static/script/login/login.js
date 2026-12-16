@@ -11,12 +11,52 @@ const BRAND = {
 };
 
 const SETTINGS = {
-  // where to go after a successful login (change to your dashboard route)
-  DASHBOARD_URL: "../admin/dashboard/dashboard.html",
+  // The first page each role sees after logging in
+  HOME: {
+    admin: "../admin/dashboard/dashboard.html",
+    manager: "../manager/dashboard/dashboard.html",
+    staff: "../staff/dashboard/dashboard.html",
+  },
   PASSWORD_MAX: 16,
   ACCOUNT_MAX: 64,
   SKELETON_MIN_MS: 600, // the skeleton stays at least this long so it doesn't flash
 };
+
+
+// ---- Sample accounts (TODO: delete once the real login API exists) ----
+// The server should check the password and answer with the person's role.
+// For now any password works for these accounts; the role decides the page.
+const OFFICE = "Office of the Provincial Planning and Development Coordinator";
+const DEMO_ACCOUNTS = [
+  { email: "juan.delacruz@gmail.com", employeeId: "OPPDC-0105", first: "Juan",  middle: "D", last: "Dela Cruz", role: "admin" },
+  { email: "staff.a@gmail.com",       employeeId: "OPPDC-0101", first: "Staff", middle: "",  last: "Member A",  role: "staff" },
+  { email: "staff.b@gmail.com",       employeeId: "OPPDC-0102", first: "Staff", middle: "",  last: "Member B",  role: "staff" },
+  { email: "staff.f@gmail.com",       employeeId: "OPPDC-0106", first: "Staff", middle: "",  last: "Member F",  role: "staff" },
+  { email: "staff.c@gmail.com",       employeeId: "OPPDC-0103", first: "Staff", middle: "",  last: "Member C",  role: "manager" },
+  { email: "staff.d@gmail.com",       employeeId: "OPPDC-0104", first: "Staff", middle: "",  last: "Member D",  role: "manager" },
+  { email: "staff.g@gmail.com",       employeeId: "OPPDC-0107", first: "Staff", middle: "",  last: "Member G",  role: "manager", active: false },
+];
+
+// Remember who signed in, so the other pages know the role.
+// Pages read this in shared/layout.js (REQ.getSession / REQ.getUser).
+function startSession(acc) {
+  const now = new Date();
+  const time = now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  try {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem("reqsched.user") || "{}"); } catch (e) { /* ignore */ }
+    // same person as last time: keep their edits (name, picture). Someone else: start fresh.
+    const user = saved.employeeId === acc.employeeId ? saved : {
+      first: acc.first, middle: acc.middle, last: acc.last, suffix: "",
+      email: acc.email, employeeId: acc.employeeId, office: OFFICE,
+      registered: "Dec 1, 2026", avatar: "",
+    };
+    user.role = acc.role;
+    user.lastSignIn = "Today, " + time;
+    localStorage.setItem("reqsched.user", JSON.stringify(user));
+    localStorage.setItem("reqsched.session", JSON.stringify({ employeeId: acc.employeeId, role: acc.role, at: Date.now() }));
+  } catch (e) { /* storage blocked: the pages fall back to the sample user */ }
+}
 
 const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -147,6 +187,8 @@ if (params.has("timeout")) {
   showError("You were signed out after 10 minutes of inactivity. Please log in again.");
 } else if (params.has("signedout")) {
   showError("You have been signed out.", "info");
+} else if (params.has("signin")) {
+  showError("Please log in to continue.", "info");
 }
 
 // ---- Submit ----
@@ -192,9 +234,14 @@ form.addEventListener("submit", async (e) => {
     // if (!res.ok) throw new Error("Wrong account or password.");
     await wait(600); // fake wait for now
 
+    const acc = DEMO_ACCOUNTS.find((a) => a.email.toLowerCase() === email.toLowerCase());
+    if (!acc) throw new Error("Wrong account or password.");
+    if (acc.active === false) throw new Error("This account is deactivated. Please contact your Account Manager.");
+    startSession(acc);
+
     await showLoader();
     // replace() so the Back button doesn't return to the login page
-    window.location.replace(SETTINGS.DASHBOARD_URL);
+    window.location.replace(SETTINGS.HOME[acc.role]);
   } catch (err) {
     showError(err.message || "Something went wrong. Please try again.");
     loginBtn.disabled = false;
@@ -203,52 +250,52 @@ form.addEventListener("submit", async (e) => {
 });
 
 // ---- Loading screen after a successful login ----
-// Three steps check off one by one while the ring fills up.
+// Logo pops in, an arc spins around it, the message changes and the bar fills.
+// Then the ring closes, a check mark appears and we move on.
 // The timing is just for show for now. When the dashboard is real, you can
-// finish each step when the real work is done instead.
+// move to the next message when the real work is done instead.
 async function showLoader() {
   const loader = $("loader");
-  const ring = $("ringFill");
-  const pct = $("loaderPct");
-  const steps = [...loader.querySelectorAll(".loader-steps li")];
-  const STEP_MS = [700, 800, 800];
-
-  const C = 2 * Math.PI * 44; // ring length
-  ring.style.strokeDasharray = C;
-  ring.style.strokeDashoffset = C;
+  const msg = $("loaderMsg");
+  const bar = $("loaderBar");
+  const STAGES = [
+    { text: "Verifying your credentials", pct: 0.3,  ms: 800 },
+    { text: "Checking your access",       pct: 0.7,  ms: 800 },
+    { text: "Preparing your dashboard",   pct: 0.95, ms: 800 },
+  ];
 
   const policy = document.getElementById("privacyModal");
   if (policy && policy.open) policy.close();
 
+  msg.textContent = STAGES[0].text;
+  bar.style.transform = "scaleX(0)";
   loader.hidden = false;
   requestAnimationFrame(() => loader.classList.add("show"));
+  await wait(900); // logo pops in first
 
-  let shown = 0;
-  function progressTo(target, ms) {
-    ring.style.transition = `stroke-dashoffset ${ms}ms ease`;
-    ring.style.strokeDashoffset = C * (1 - target / 100);
-
-    const from = shown;
-    const t0 = performance.now();
-    (function tick(now) {
-      const k = Math.min(1, (now - t0) / ms);
-      shown = Math.round(from + (target - from) * (1 - Math.pow(1 - k, 3)));
-      pct.textContent = shown + "%";
-      if (k < 1) requestAnimationFrame(tick);
-    })(t0);
+  for (let i = 0; i < STAGES.length; i++) {
+    const st = STAGES[i];
+    if (i > 0) { // cross-fade the message
+      msg.classList.add("out");
+      await wait(200);
+      msg.textContent = st.text;
+      msg.classList.remove("out");
+      msg.classList.add("in");
+      void msg.offsetWidth;
+      msg.classList.remove("in");
+    }
+    bar.style.transitionDuration = st.ms + "ms";
+    bar.style.transform = `scaleX(${st.pct})`;
+    await wait(st.ms);
   }
 
-  await wait(350); // let it fade in first
+  // success: finish the bar, close the ring, draw the check
+  bar.style.transitionDuration = ".3s";
+  bar.style.transform = "scaleX(1)";
+  msg.textContent = "All set";
+  loader.classList.add("done");
+  await wait(950);
 
-  for (let i = 0; i < steps.length; i++) {
-    steps[i].classList.add("active");
-    progressTo(Math.round(((i + 1) / steps.length) * 100), STEP_MS[i]);
-    await wait(STEP_MS[i]);
-    steps[i].classList.remove("active");
-    steps[i].classList.add("done");
-  }
-
-  await wait(450);
   loader.classList.add("leaving");
   await wait(250);
 }

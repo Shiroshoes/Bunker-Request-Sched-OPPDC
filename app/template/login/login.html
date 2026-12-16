@@ -154,36 +154,25 @@
   <div class="loader" id="loader" role="status" aria-live="polite" hidden>
     <div class="loader-box">
       <div class="loader-mark">
-        <span class="loader-halo"></span>
-        <svg class="loader-ring" viewBox="0 0 100 100" aria-hidden="true">
-          <circle class="ring-track" cx="50" cy="50" r="44"/>
-          <circle class="ring-fill" id="ringFill" cx="50" cy="50" r="44"/>
+        <svg class="loader-orbit" viewBox="0 0 100 100" aria-hidden="true">
+          <circle class="orbit-track" cx="50" cy="50" r="46"/>
+          <circle class="orbit-arc" cx="50" cy="50" r="46"/>
+          <circle class="orbit-done" id="orbitDone" cx="50" cy="50" r="46"/>
         </svg>
         <div class="loader-logo">
           <img id="loaderLogoImg" alt="" hidden />
           <span id="loaderLogoFallback">O</span>
+          <svg class="loader-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
         </div>
       </div>
 
       <strong id="loaderName">REQSched</strong>
-      <p class="loader-sub">Signing you in</p>
 
-      <ul class="loader-steps">
-        <li>
-          <span class="step-mark"><svg class="icon"><use href="#i-check"/></svg></span>
-          Verifying your credentials
-        </li>
-        <li>
-          <span class="step-mark"><svg class="icon"><use href="#i-check"/></svg></span>
-          Checking your role and access
-        </li>
-        <li>
-          <span class="step-mark"><svg class="icon"><use href="#i-check"/></svg></span>
-          Preparing your dashboard
-        </li>
-      </ul>
+      <div class="loader-msg" aria-hidden="true">
+        <span id="loaderMsg">Verifying your credentials</span>
+      </div>
 
-      <span class="loader-pct" id="loaderPct">0%</span>
+      <div class="loader-bar"><span id="loaderBar"></span></div>
     </div>
   </div>
 

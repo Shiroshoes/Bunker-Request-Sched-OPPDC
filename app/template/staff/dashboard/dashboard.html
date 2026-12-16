@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REQSched | Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../../static/css/shared/privacy.css" />
+  <link rel="stylesheet" href="../../../static/css/shared/layout.css" />
+  <link rel="stylesheet" href="../../../static/css/shared/dashboard.css" />
+  <link rel="stylesheet" href="../../../static/css/shared/priority-alert.css" />
+</head>
+<body data-page="dashboard" data-role="staff">
+
+  <div class="app">
+    <aside data-sidebar></aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <h1>Request Monitoring Board</h1>
+          <p>Pending and on-going requests, sorted so the nearest deadline is first. Remaining time updates automatically.</p>
+        </div>
+        <a data-user-chip></a>
+      </header>
+
+      <main class="content" id="content" aria-busy="true">
+
+        <section class="stats" id="stats" aria-label="Requests by priority"></section>
+
+        <div class="filters">
+          <label class="search">
+            <svg class="icon"><use href="#i-magnifying-glass"/></svg>
+            <input type="search" id="search" placeholder="Search reference no. or requesting office"
+                   autocomplete="off" spellcheck="false" />
+          </label>
+
+          <label class="select">
+            <select id="officeFilter" aria-label="Filter by office"><option value="">All offices</option></select>
+            <svg class="icon"><use href="#i-chevron-down"/></svg>
+          </label>
+          <label class="select">
+            <select id="typeFilter" aria-label="Filter by request type"><option value="">All request types</option></select>
+            <svg class="icon"><use href="#i-chevron-down"/></svg>
+          </label>
+          <label class="select">
+            <select id="priorityFilter" aria-label="Filter by priority">
+              <option value="">All priorities</option>
+              <option value="urgent">Urgent</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+            <svg class="icon"><use href="#i-chevron-down"/></svg>
+          </label>
+
+          <div class="filter-actions">
+            <button type="button" class="btn btn-outline" id="resetBtn" disabled>
+              <svg class="icon"><use href="#i-arrow-path"/></svg>Reset
+            </button>
+            <button type="button" class="btn btn-outline" id="csvBtn">
+              <svg class="icon"><use href="#i-arrow-down-tray"/></svg>Download CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Priority</th>
+                  <th>Reference No.</th>
+                  <th>Requesting Office</th>
+                  <th>Request Type</th>
+                  <th>Status</th>
+                  <th>Deadline</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="../../../static/script/shared/privacy.js"></script>
+  <script src="../../../static/script/shared/layout.js"></script>
+  <script src="../../../static/script/shared/request-store.js"></script>
+  <script src="../../../static/script/shared/priority-alert.js"></script>
+  <script src="../../../static/script/shared/dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+/* Profile page only. Shared pieces are in shared/layout.css */
+
+.content { max-width: 1080px; }
+
+.grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 16px; align-items: start; }
+.c-avatar  { grid-column: span 3; }
+.c-info    { grid-column: span 7; }
+.c-pw      { grid-column: span 4; }
+.c-account { grid-column: span 6; }
+
+.card {
+  padding: 20px 22px 22px;
+  background: #fff; border: 1px solid var(--line); border-radius: 12px;
+}
+.card h2 { font-size: 15px; font-weight: 700; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.card-hint { margin-top: 12px; font-size: 11.5px; line-height: 1.55; color: var(--muted); }
+.card-actions { display: flex; gap: 10px; margin-top: 18px; }
+.card-actions .btn { min-width: 120px; }
+.c-pw .card-actions .btn { flex: 1; min-width: 0; }
+
+.icon-btn {
+  width: 34px; height: 34px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--navy); background: #fff;
+  border: 1px solid var(--line-2); border-radius: 8px; cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.icon-btn:hover { background: #f1f5fc; }
+.icon-btn[aria-pressed="true"] { color: #fff; background: var(--navy); border-color: var(--navy); }
+.icon-btn:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+
+/* profile picture */
+.c-avatar { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.c-avatar h2 { align-self: flex-start; }
+.avatar-wrap { position: relative; width: 140px; height: 140px; margin-top: 18px; }
+.avatar {
+  width: 100%; height: 100%; overflow: hidden;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px #fff, 0 0 0 6px #c9d5ee;
+  background: #1d4a9a;
+}
+.avatar img, .avatar svg { width: 100%; height: 100%; display: block; object-fit: cover; }
+.avatar-btn {
+  position: absolute; right: 2px; bottom: 2px;
+  width: 36px; height: 36px;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; background: var(--navy);
+  border: 3px solid #fff; border-radius: 50%; cursor: pointer;
+}
+.avatar-btn:hover { background: var(--navy-dark); }
+.avatar-btn:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.avatar-btn .icon { width: 16px; height: 16px; }
+
+/* personal information */
+.c-info form { margin-top: -2px; }
+.c-info .row-2 + .row-2 { margin-top: 0; }
+
+/* change password */
+.c-pw .card-hint { margin-top: 10px; margin-bottom: 14px; }
+.pw-rules { margin-top: 14px; }
+.pw-rules strong { font-size: 11.5px; }
+.pw-rules .checklist { margin-top: 6px; }
+
+/* account details */
+.details { margin-top: 8px; }
+.details > div {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 12px 0; border-bottom: 1px solid #e6ebf4;
+}
+.details dt { display: flex; align-items: center; gap: 9px; font-size: 12.5px; color: #4a5878; flex-shrink: 0; }
+.details dt .icon { width: 16px; height: 16px; color: #8a97b3; }
+.details dd { font-size: 12.5px; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.role-badge {
+  display: inline-block; padding: 6px 14px;
+  font-size: 11.5px; font-weight: 600; color: #fff;
+  background: var(--navy); border-radius: 8px;
+}
+
+/* profile picture dialog */
+.dlg-avatar { --w: 400px; }
+.av-body { padding: 18px 22px 8px; text-align: center; }
+.av-preview {
+  width: 148px; height: 148px; margin: 0 auto; overflow: hidden;
+  border-radius: 50%; background: #1d4a9a;
+  box-shadow: 0 0 0 4px #fff, 0 0 0 6px #c9d5ee;
+}
+.av-preview img, .av-preview svg { width: 100%; height: 100%; display: block; object-fit: cover; }
+.av-actions { display: flex; justify-content: center; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
+.av-body .field-hint, .av-body .field-error { margin-top: 12px; }
+.dlg-avatar .dlg-foot { border-top: 0; }
+
+@media (max-width: 960px) {
+  .c-avatar, .c-info, .c-pw, .c-account { grid-column: 1 / -1; }
+}

@@ -9,9 +9,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../../../static/css/shared/privacy.css" />
   <link rel="stylesheet" href="../../../static/css/shared/layout.css" />
-  <link rel="stylesheet" href="../../../static/css/admin/dashboard/dashboard.css" />
+  <link rel="stylesheet" href="../../../static/css/shared/dashboard.css" />
+  <link rel="stylesheet" href="../../../static/css/shared/priority-alert.css" />
 </head>
-<body data-page="dashboard">
+<body data-page="dashboard" data-role="admin">
 
   <div class="app">
     <aside data-sidebar></aside>
@@ -54,6 +55,15 @@
             </select>
             <svg class="icon"><use href="#i-chevron-down"/></svg>
           </label>
+
+          <div class="filter-actions">
+            <button type="button" class="btn btn-outline" id="resetBtn" disabled>
+              <svg class="icon"><use href="#i-arrow-path"/></svg>Reset
+            </button>
+            <button type="button" class="btn btn-outline" id="csvBtn">
+              <svg class="icon"><use href="#i-arrow-down-tray"/></svg>Download CSV
+            </button>
+          </div>
         </div>
 
         <div class="table-card">
@@ -80,6 +90,8 @@
 
   <script src="../../../static/script/shared/privacy.js"></script>
   <script src="../../../static/script/shared/layout.js"></script>
-  <script src="../../../static/script/admin/dashboard/dashboard.js"></script>
+  <script src="../../../static/script/shared/request-store.js"></script>
+  <script src="../../../static/script/shared/priority-alert.js"></script>
+  <script src="../../../static/script/shared/dashboard.js"></script>
 </body>
 </html>

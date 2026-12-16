@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REQSched | New Request</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../../static/css/shared/privacy.css" />
+  <link rel="stylesheet" href="../../../static/css/shared/layout.css" />
+  <link rel="stylesheet" href="../../../static/css/shared/workflow.css" />
+  <link rel="stylesheet" href="../../../static/css/staff/receive/receive.css" />
+</head>
+<body data-page="receive" data-role="staff">
+
+  <div class="app">
+    <aside data-sidebar></aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <h1>New Request</h1>
+          <p>Record the request, classify it, then forward it to the Manager.</p>
+        </div>
+        <a data-user-chip></a>
+      </header>
+
+      <main class="content" id="content" aria-busy="true">
+
+        <form class="panel form-panel" id="form" novalidate>
+          <h2>Request details</h2>
+          <p class="panel-sub">Fields marked with * are required.</p>
+
+          <div class="row-2">
+            <div class="field">
+              <label for="office">Requesting office *</label>
+              <input class="input" id="office" list="officeList" maxlength="120" autocomplete="off" placeholder="Choose or type the office" />
+              <datalist id="officeList"></datalist>
+              <span class="field-error" id="officeErr" hidden></span>
+            </div>
+            <div class="field">
+              <label for="contact"><span class="label-text">Contact person <span class="opt">(optional)</span></span></label>
+              <input class="input" id="contact" maxlength="80" autocomplete="off" placeholder="Name of the focal person" />
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label">Request type *</span>
+            <div class="type-pick" id="typePick" role="radiogroup" aria-label="Request type"></div>
+          </div>
+
+          <div class="field">
+            <label for="desc">Request description *</label>
+            <textarea class="input" id="desc" maxlength="500" placeholder="What data or document is being requested, and what it will be used for"></textarea>
+            <span class="field-hint"><span id="descCount">0</span> / 500</span>
+            <span class="field-error" id="descErr" hidden></span>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label for="date">Deadline (date) *</label>
+              <input class="input" type="date" id="date" />
+              <span class="field-error" id="dateErr" hidden></span>
+            </div>
+            <div class="field">
+              <label for="time">Deadline (time)</label>
+              <input class="input" type="time" id="time" value="17:00" />
+            </div>
+          </div>
+
+          <label class="check">
+            <input type="checkbox" id="sensitive" />
+            <span>This request involves personal or sensitive data. The Manager will check it under RA 10173 before anything is released.</span>
+          </label>
+
+          <div class="btn-row">
+            <a class="btn btn-outline" id="cancelBtn" href="#">Cancel</a>
+            <button type="submit" class="btn btn-primary" id="saveBtn">Record and forward to Manager</button>
+          </div>
+        </form>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="../../../static/script/shared/privacy.js"></script>
+  <script src="../../../static/script/shared/layout.js"></script>
+  <script src="../../../static/script/shared/request-store.js"></script>
+  <script src="../../../static/script/staff/receive/receive.js"></script>
+</body>
+</html>

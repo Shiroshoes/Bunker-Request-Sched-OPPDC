@@ -1,0 +1,63 @@
+/* Privacy & Access only. Shared pieces are in shared/layout.css */
+
+.two-col { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; align-items: start; }
+
+.card {
+  padding: 20px 22px 22px;
+  background: #fff; border: 1px solid var(--line); border-radius: 12px;
+}
+.card h2 { font-size: 15px; font-weight: 700; }
+
+/* who can do what */
+.caps { min-width: 0; margin-top: 12px; }
+.caps thead th { padding: 11px 12px; font-size: 11px; }
+.caps thead th small { display: block; margin-top: 1px; font-size: 10px; font-weight: 500; color: #8a97b3; }
+.caps th.c, .caps td.c { text-align: center; }
+.caps tbody td { padding: 14px 12px; font-size: 12.5px; }
+.caps td.cap { color: var(--navy); }
+.caps .yes { display: inline-flex; color: var(--ok); }
+.caps .yes .icon { width: 16px; height: 16px; stroke-width: 2.4; }
+.caps .no { color: #b3bdd2; }
+.caps .own { font-size: 11.5px; color: var(--muted); }
+
+/* settings */
+.switches { margin-top: 8px; }
+.switch-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 11px 0;
+  font-size: 12.5px;
+}
+.switch-row + .switch-row { border-top: 1px solid #eef1f7; }
+
+.switch {
+  position: relative; flex-shrink: 0;
+  width: 38px; height: 22px; padding: 0;
+  background: #c7d0e3; border: 0; border-radius: 999px; cursor: pointer;
+  transition: background .18s;
+}
+.switch i {
+  position: absolute; top: 3px; left: 3px;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(8, 31, 69, .3);
+  transition: transform .18s;
+}
+.switch[aria-checked="true"] { background: var(--navy); }
+.switch[aria-checked="true"] i { transform: translateX(16px); }
+.switch:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+
+.dpo { margin-top: 18px; }
+.dpo > label { font-size: 11px; color: var(--muted); font-weight: 500; }
+select.input:has(option[value=""]:checked) { color: #98a3bb; }
+
+.save-row { margin-top: 24px; }
+.save-row .btn { width: 100%; }
+.save-hint { margin-top: 10px; text-align: center; font-size: 11.5px; color: var(--muted); }
+.save-hint.dirty { color: var(--warn); }
+
+@media (max-width: 1000px) {
+  .two-col { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch, .switch i { transition: none; }
+}

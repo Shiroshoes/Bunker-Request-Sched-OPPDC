@@ -148,6 +148,8 @@ body.modal-open { overflow: hidden; }
 .pill.off { background: #e8ebf1; color: #5a6682; }
 
 /* ---------- search + selects ---------- */
+.filter-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.filter-actions .btn { height: 38px; padding: 0 14px; font-size: 12px; }
 .filters { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .search, .select {
   position: relative; display: block;
@@ -395,4 +397,8 @@ tbody tr.row:hover td { background: #fafbfe; }
 @media (prefers-reduced-motion: reduce) {
   .sk, .dlg[open], .toast { animation: none; }
   .toast { transition: none; }
+}
+
+@media (max-width: 800px) {
+  .filter-actions { margin-left: 0; width: 100%; flex-wrap: wrap; }
 }

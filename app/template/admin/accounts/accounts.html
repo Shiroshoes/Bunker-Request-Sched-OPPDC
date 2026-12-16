@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="../../../static/css/shared/layout.css" />
   <link rel="stylesheet" href="../../../static/css/admin/accounts/accounts.css" />
 </head>
-<body data-page="accounts">
+<body data-page="accounts" data-role="admin">
 
   <div class="app">
     <aside data-sidebar></aside>
@@ -49,6 +49,15 @@
             </select>
             <svg class="icon"><use href="#i-chevron-down"/></svg>
           </label>
+
+          <div class="filter-actions">
+            <button type="button" class="btn btn-outline" id="resetBtn" disabled>
+              <svg class="icon"><use href="#i-arrow-path"/></svg>Reset
+            </button>
+            <button type="button" class="btn btn-outline" id="csvBtn">
+              <svg class="icon"><use href="#i-arrow-down-tray"/></svg>Download CSV
+            </button>
+          </div>
         </div>
 
         <div class="table-card">

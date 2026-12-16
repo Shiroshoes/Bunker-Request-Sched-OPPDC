@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REQSched | My Submissions</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../../static/css/shared/privacy.css" />
+  <link rel="stylesheet" href="../../../static/css/shared/layout.css" />
+  <link rel="stylesheet" href="../../../static/css/shared/workflow.css" />
+  <link rel="stylesheet" href="../../../static/css/staff/submissions/submissions.css" />
+</head>
+<body data-page="submissions" data-role="staff">
+
+  <div class="app">
+    <aside data-sidebar></aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <h1>List of Submissions</h1>
+          <p>Staff (Receiving) · Record the request, classify it, then forward it to the Manager.</p>
+        </div>
+        <a data-user-chip></a>
+      </header>
+
+      <main class="content" id="content" aria-busy="true">
+
+        <section class="stat-cards" id="stats" aria-label="Submissions by status"></section>
+
+        <div class="filters">
+          <label class="search">
+            <svg class="icon"><use href="#i-magnifying-glass"/></svg>
+            <input type="search" id="search" placeholder="Search reference no. or requesting office"
+                   autocomplete="off" spellcheck="false" />
+          </label>
+          <label class="select">
+            <select id="statusFilter" aria-label="Filter by status">
+              <option value="">All statuses</option>
+              <option>Pending</option>
+              <option>On-going</option>
+              <option>Complete</option>
+            </select>
+            <svg class="icon"><use href="#i-chevron-down"/></svg>
+          </label>
+
+          <div class="filter-actions">
+            <button type="button" class="btn btn-outline" id="resetBtn" disabled>
+              <svg class="icon"><use href="#i-arrow-path"/></svg>Reset
+            </button>
+            <button type="button" class="btn btn-outline" id="csvBtn">
+              <svg class="icon"><use href="#i-arrow-down-tray"/></svg>Download CSV
+            </button>
+            <a class="btn btn-primary" id="newBtn" href="#">
+              <svg class="icon"><use href="#i-plus"/></svg>New request
+            </a>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Reference no.</th>
+                  <th>Requesting office</th>
+                  <th>Type</th>
+                  <th>Status</th>
+                  <th>Date recorded</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div class="pager" id="pager"></div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="../../../static/script/shared/privacy.js"></script>
+  <script src="../../../static/script/shared/layout.js"></script>
+  <script src="../../../static/script/shared/request-store.js"></script>
+  <script src="../../../static/script/staff/submissions/submissions.js"></script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REQSched | Audit Log &amp; Privacy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../../static/css/shared/privacy.css" />
+  <link rel="stylesheet" href="../../../static/css/shared/layout.css" />
+  <link rel="stylesheet" href="../../../static/css/shared/workflow.css" />
+</head>
+<body data-page="audit" data-role="staff">
+
+  <div class="app">
+    <aside data-sidebar></aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <h1>Audit Log &amp; Privacy</h1>
+          <p>Every action is recorded. Privacy controls follow the Data Privacy Act of 2012 (RA 10173).</p>
+        </div>
+        <a data-user-chip></a>
+      </header>
+
+      <main class="content" id="content" aria-busy="true">
+
+        <div class="filters" style="margin-top:0">
+          <label class="search">
+            <svg class="icon"><use href="#i-magnifying-glass"/></svg>
+            <input type="search" id="q" placeholder="Search record log" autocomplete="off" spellcheck="false" />
+          </label>
+          <label class="select">
+            <select id="role" aria-label="Filter by role"><option value="">All roles</option></select>
+            <svg class="icon"><use href="#i-chevron-down"/></svg>
+          </label>
+          <label class="select">
+            <select id="action" aria-label="Filter by action"><option value="">All actions</option></select>
+            <svg class="icon"><use href="#i-chevron-down"/></svg>
+          </label>
+
+          <div class="filter-actions">
+            <button type="button" class="btn btn-outline" id="resetBtn" disabled>
+              <svg class="icon"><use href="#i-arrow-path"/></svg>Reset
+            </button>
+            <button type="button" class="btn btn-outline" id="csvBtn">
+              <svg class="icon"><use href="#i-arrow-down-tray"/></svg>Download CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="table-card flush">
+          <div class="table-head">
+            <h2>Audit log</h2>
+            <small id="today"></small>
+          </div>
+          <div class="table-scroll">
+            <table class="audit">
+              <thead>
+                <tr><th>Time</th><th>User</th><th>Role</th><th>Action</th><th>Record</th></tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div class="pager" id="pager"></div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="../../../static/script/shared/privacy.js"></script>
+  <script src="../../../static/script/shared/layout.js"></script>
+  <script src="../../../static/script/shared/request-store.js"></script>
+  <script src="../../../static/script/shared/audit.js"></script>
+</body>
+</html>

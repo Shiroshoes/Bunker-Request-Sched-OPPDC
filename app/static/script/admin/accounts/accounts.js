@@ -109,6 +109,7 @@
   function render() {
     renderStats();
     const list = visible();
+    $("resetBtn").disabled = !(filters.q.trim() || filters.status);
     const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
     page = Math.min(Math.max(page, 1), pages);
 
@@ -148,6 +149,15 @@
   // ---- list events ----
   $("search").addEventListener("input", (e) => { filters.q = e.target.value; page = 1; render(); });
   $("statusFilter").addEventListener("change", (e) => { filters.status = e.target.value; page = 1; render(); });
+
+  $("resetBtn").addEventListener("click", () => { clearFilters(); render(); });
+  $("csvBtn").addEventListener("click", () => {
+    // every account that matches the search and filter, not just the current page
+    const d = (x) => (x ? x.toLocaleString("en-US", { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Never");
+    REQ.exportCSV("accounts",
+      ["Employee ID", "Name", "Email", "Role", "Status", "Last sign-in"],
+      visible().map((a) => [a.id, fullName(a), a.email, roleOf(a.role).label, a.active ? "Active" : "Deactivated", d(a.lastSignIn)]));
+  });
 
   function clearFilters() {
     filters.q = ""; filters.status = "";

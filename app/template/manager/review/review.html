@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REQSched | Review &amp; Schedule</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../../static/css/shared/privacy.css" />
+  <link rel="stylesheet" href="../../../static/css/shared/layout.css" />
+  <link rel="stylesheet" href="../../../static/css/shared/workflow.css" />
+  <link rel="stylesheet" href="../../../static/css/manager/review/review.css" />
+</head>
+<body data-page="review" data-role="manager">
+
+  <div class="app">
+    <aside data-sidebar></aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <h1>Review &amp; Schedule</h1>
+          <p>Review each request, arrange the schedule and update its status.</p>
+        </div>
+        <a data-user-chip></a>
+      </header>
+
+      <main class="content" id="content" aria-busy="true">
+        <div class="rv-grid">
+          <aside class="panel queue-panel">
+            <h2>Review queue <small id="qCount"></small></h2>
+            <p class="panel-sub">Nearest deadline first</p>
+            <div class="queue" id="queue"></div>
+          </aside>
+          <div class="panel" id="detail" aria-live="polite"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="../../../static/script/shared/privacy.js"></script>
+  <script src="../../../static/script/shared/layout.js"></script>
+  <script src="../../../static/script/shared/request-store.js"></script>
+  <script src="../../../static/script/shared/sample-data.js"></script>
+  <script src="../../../static/script/manager/review/review.js"></script>
+</body>
+</html>

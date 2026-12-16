@@ -7,24 +7,42 @@
 //   REQ.openSignOut()              the sign-out dialog (also: any [data-signout])
 //   REQ.getUser() / REQ.setUser()  the signed-in person (sample data for now)
 //
-// Page markup needs:   <body data-page="accounts">   <aside data-sidebar></aside>
-//                      <a data-user-chip></a>
+// Page markup needs:   <body data-page="accounts" data-role="admin">
+//                      <aside data-sidebar></aside>   <a data-user-chip></a>
+//   data-role = who may open the page: "admin", "manager", "staff", several
+//   separated by spaces, or "any" (every signed-in user). The sidebar is built
+//   from the role of the person who logged in.
 
 (function () {
   "use strict";
 
   // ---------------- things you will probably change ----------------
+  // Every page sits at  template/<folder>/<page>/<page>.html  (same depth),
+  // so a route is the same relative path from any page.
+  const PAGES = {
+    // admin
+    dashboard:     ["{role}", "dashboard"], // one per role, same page
+    accounts:      ["admin", "accounts"],
+    privacy:       ["admin", "privacy-access"],
+    help:          ["admin", "help"],
+    // manager
+    review:        ["manager", "review"],
+    release:       ["manager", "release"],
+    released:      ["manager", "released"],
+    // staff
+    submissions:   ["staff", "submissions"],
+    receive:       ["staff", "receive"],
+    // same page for every role
+    profile:       ["admin", "profile"],
+    privacypolicy: ["admin", "privacypolicy"],
+    // audit log: one page per role, picked from the signed-in role (see route())
+    audit:         ["{role}", "audit"],
+  };
+
   const CONFIG = {
-    // all pages live at the same folder depth, so these work from any of them
-    ROUTES: {
-      login: "../../login/login.html",
-      dashboard: "../dashboard/dashboard.html",
-      accounts: "../accounts/accounts.html",
-      privacy: "../privacy-access/privacy-access.html",
-      profile: "../profile/profile.html",
-      help: "../help/help.html",
-      privacypolicy: "../privacypolicy/privacypolicy.html",
-    },
+    LOGIN: "../../login/login.html",
+    // the first page each role sees after logging in
+    HOME: { admin: "dashboard", manager: "dashboard", staff: "dashboard" },
     IDLE_MINUTES: 10, // same as the login page: "Sessions end after 10 minutes"
   };
 
@@ -83,6 +101,10 @@
     "building-office": '<path d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Z"/>',
     "calendar-days": '<path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/>',
     "clock": '<path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>',
+    "document-text": '<path d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/>',
+    "arrow-down-tray": '<path d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/>',
+    "photo": '<path d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/>',
+    "arrow-right": '<path d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/>',
     "lock-closed": '<path d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/>',
     // solid
     "user-solid": '<path fill-rule="evenodd" clip-rule="evenodd" d="M7.5 6a4.5 4.5 0 1 1 9 0 4.5 4.5 0 0 1-9 0ZM3.751 20.105a8.25 8.25 0 0 1 16.498 0 .75.75 0 0 1-.437.695A18.683 18.683 0 0 1 12 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 0 1-.437-.695Z"/>',
@@ -123,6 +145,8 @@
       let saved = {};
       try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { /* storage blocked */ }
       cache = { ...DEFAULT_USER, ...saved };
+      const sess = getSession();
+      if (sess && sess.role) cache.role = sess.role; // the session decides the role
     }
     return { ...cache };
   }
@@ -138,6 +162,53 @@
   }
   const roleOf = (id) => ROLES.find((r) => r.id === id) || ROLES[0];
 
+  // ---------------- who is signed in (session) + routes ----------------
+  // The login page writes the session. TODO: replace with the real session/cookie from your backend.
+  const SESSION_KEY = "reqsched.session";
+  function storageWorks() {
+    try { localStorage.setItem("reqsched.t", "1"); localStorage.removeItem("reqsched.t"); return true; } catch (e) { return false; }
+  }
+  function getSession() {
+    try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch (e) { return null; }
+  }
+  function clearSession() {
+    try { localStorage.removeItem(SESSION_KEY); } catch (e) { /* storage blocked */ }
+  }
+  function currentRole() {
+    const s = getSession();
+    if (s && ROLES.some((r) => r.id === s.role)) return s.role;
+    const fromPage = (document.body.dataset.role || "").split(/\s+/).find((r) => ROLES.some((x) => x.id === r));
+    return fromPage || DEFAULT_USER.role;
+  }
+  function route(key, role) {
+    const p = PAGES[key];
+    if (!p) return "#";
+    return `../../${p[0].replace("{role}", role || currentRole())}/${p[1]}/${p[1]}.html`;
+  }
+  const ROUTES = { login: CONFIG.LOGIN };
+  Object.keys(PAGES).forEach((k) => Object.defineProperty(ROUTES, k, { get: () => route(k), enumerable: true }));
+  CONFIG.ROUTES = ROUTES;
+  const homeOf = (role) => route(CONFIG.HOME[role] || "dashboard", role);
+
+  // Keeps people on pages that belong to their role. This is only for a
+  // friendlier screen: the server must check the role again on every request.
+  function guard() {
+    const allowed = (document.body.dataset.role || "").split(/\s+/).filter(Boolean);
+    if (!allowed.length || !storageWorks()) return true;
+    const s = getSession();
+    if (!s || !ROLES.some((r) => r.id === s.role)) {
+      document.body.hidden = true;
+      window.location.replace(CONFIG.LOGIN + "?signin=1");
+      return false;
+    }
+    if (allowed.includes("any") || allowed.includes(s.role)) return true;
+    document.body.hidden = true;
+    try { sessionStorage.setItem("reqsched.denied", "1"); } catch (e) { /* ignore */ }
+    window.location.replace(homeOf(s.role));
+    return false;
+  }
+  if (!guard()) return;
+
   // ---------------- logo ----------------
   const logoMarkup = () =>
     `<span class="logo-fb">${esc(BRAND.LOGO_FALLBACK)}</span><img class="logo-img" alt="" hidden />`;
@@ -151,27 +222,51 @@
   }
 
   // ---------------- sidebar + user chip ----------------
+  const NAV = {
+    admin: [
+      { key: "dashboard", icon: "squares-2x2", label: "Dashboard" },
+      { label: "Management" },
+      { key: "accounts", icon: "user-group", label: "Account Management" },
+      { key: "privacy", icon: "shield-check", label: "Privacy &amp; Access" },
+      { key: "help", icon: "question-mark-circle", label: "Help" },
+    ],
+    manager: [
+      { key: "dashboard", icon: "squares-2x2", label: "Dashboard" },
+      { label: "Requests" },
+      { key: "review", on: ["review", "release", "released"], icon: "calendar-days", label: "Review &amp; Schedule" },
+      { label: "Compliance" },
+      { key: "audit", icon: "document-text", label: "Audit Log &amp; Privacy" },
+    ],
+    staff: [
+      { key: "dashboard", icon: "squares-2x2", label: "Dashboard" },
+      { label: "Requests" },
+      { key: "submissions", icon: "inbox", label: "My Submissions" },
+      { key: "receive", icon: "plus", label: "New Request" },
+      { label: "Compliance" },
+      { key: "audit", icon: "document-text", label: "Audit Log &amp; Privacy" },
+    ],
+  };
+
   function renderSidebar() {
     const el = document.querySelector("[data-sidebar]");
     if (!el) return;
     const page = document.body.dataset.page;
-    const R = CONFIG.ROUTES;
-    const link = (key, ic, label) =>
-      `<a class="nav-item${page === key ? " active" : ""}" href="${R[key]}"${page === key ? ' aria-current="page"' : ""}>${icon(ic)}${label}</a>`;
+    const role = currentRole();
+    const link = (n) => {
+      const on = (n.on || [n.key]).includes(page);
+      return `<a class="nav-item${on ? " active" : ""}" href="${route(n.key, role)}"${on ? ' aria-current="page"' : ""}>${icon(n.icon)}${n.label}</a>`;
+    };
+    const items = (NAV[role] || NAV.admin)
+      .map((n) => (n.key ? link(n) : `<p class="nav-label">${n.label}</p>`))
+      .join("");
 
     el.className = "sidebar";
     el.innerHTML = `
-      <a class="brand" href="${R.dashboard}" aria-label="${esc(BRAND.NAME)} dashboard"${page === "dashboard" ? ' aria-current="page"' : ""} style="text-decoration:none;color:inherit">
+      <a class="brand" href="${homeOf(role)}" aria-label="${esc(BRAND.NAME)} home" style="text-decoration:none;color:inherit">
         <div class="brand-logo">${logoMarkup()}</div>
         <div class="brand-text"><strong>${esc(BRAND.NAME)}</strong><span>${esc(BRAND.SUBTITLE)}</span></div>
       </a>
-      <nav class="nav" aria-label="Main">
-        ${link("dashboard", "squares-2x2", "Dashboard")}
-        <p class="nav-label">Management</p>
-        ${link("accounts", "user-group", "Account Management")}
-        ${link("privacy", "shield-check", "Privacy &amp; Access")}
-        ${link("help", "question-mark-circle", "Help")}
-      </nav>
+      <nav class="nav" aria-label="Main">${items}</nav>
       <div class="sidebar-foot">
         <button type="button" class="signout" data-signout><span>Sign Out</span>${icon("arrow-right-on-rectangle")}</button>
         <button type="button" class="privacy-link" data-privacy-link${page === "privacypolicy" ? ' aria-current="page"' : ""}>Privacy Policy</button>
@@ -183,7 +278,7 @@
     const u = getUser();
     document.querySelectorAll("[data-user-chip]").forEach((chip) => {
       chip.classList.add("user-chip");
-      chip.href = CONFIG.ROUTES.profile;
+      chip.href = route("profile");
       chip.setAttribute("aria-label", "Open your profile");
       chip.classList.toggle("current", document.body.dataset.page === "profile");
       chip.innerHTML =
@@ -196,7 +291,8 @@
   const TOAST_ICON = { success: "check-circle", error: "x-circle", warning: "exclamation-triangle", info: "information-circle" };
   let toastBox;
 
-  function toast(type, title, text) {
+  // the floating stack in the top right corner (also used by the priority alert card)
+  function toastHost() {
     if (!toastBox) {
       toastBox = document.createElement("div");
       toastBox.className = "toasts";
@@ -204,6 +300,15 @@
       toastBox.setAttribute("popover", "manual"); // top layer, so it shows above open dialogs
       document.body.appendChild(toastBox);
     }
+    return toastBox;
+  }
+  function raiseHost() {
+    // show again so it sits above any dialog that opened after the last toast
+    try { const h = toastHost(); if (h.hidePopover) { h.hidePopover(); h.showPopover(); } } catch (e) { /* old browser */ }
+  }
+
+  function toast(type, title, text) {
+    toastHost();
     const el = document.createElement("div");
     el.className = `toast ${type}`;
     el.setAttribute("role", type === "error" ? "alert" : "status");
@@ -213,10 +318,8 @@
       <button type="button" class="toast-x" aria-label="Dismiss">${icon("x-mark")}</button>`;
     toastBox.appendChild(el);
     // keep at most 4 on screen: drop the oldest first
-    while (toastBox.children.length > 4) toastBox.firstElementChild.remove();
-
-    // show again so it sits above any dialog that opened after the last toast
-    try { if (toastBox.hidePopover) { toastBox.hidePopover(); toastBox.showPopover(); } } catch (e) { /* old browser */ }
+    for (let list = toastBox.querySelectorAll(".toast"); list.length > 4; list = toastBox.querySelectorAll(".toast")) list[0].remove();
+    raiseHost();
 
     const remove = () => {
       el.classList.add("leaving");
@@ -227,6 +330,33 @@
     };
     el.querySelector(".toast-x").addEventListener("click", remove);
     setTimeout(remove, type === "error" ? 6500 : 4200);
+  }
+
+
+  // ---------------- downloads ----------------
+  function saveBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  // Cells that start with = + - @ could run as a formula when the CSV is opened
+  // in Excel, so they get a leading apostrophe.
+  const csvCell = (v) => {
+    let t = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+    return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  };
+  const today = () => new Date().toISOString().slice(0, 10);
+  // exportCSV("requests", ["Ref","Office"], [["A-1","X"]])  ->  reqsched-requests-2026-12-16.csv
+  function exportCSV(name, header, rows) {
+    if (!rows.length) { toast("info", "Nothing to download", "There are no rows to export."); return false; }
+    const text = [header, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
+    // the BOM makes Excel read accents and the peso sign correctly
+    saveBlob(new Blob(["\ufeff" + text], { type: "text/csv;charset=utf-8" }), `reqsched-${name}-${today()}.csv`);
+    toast("success", "CSV downloaded", `${rows.length} row${rows.length === 1 ? "" : "s"} exported.`);
+    return true;
   }
 
   // ---------------- confirm dialog ----------------
@@ -289,7 +419,8 @@
         act.textContent = "Signing out...";
         // TODO: also tell the server to end the session before leaving.
         await wait(400);
-        window.location.replace(CONFIG.ROUTES.login + "?signedout=1");
+        clearSession();
+        window.location.replace(CONFIG.LOGIN + "?signedout=1");
       }
     });
     signOutDlg.addEventListener("close", lockScroll);
@@ -304,7 +435,7 @@
 
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-signout]")) openSignOut();
-    if (e.target.closest("[data-privacy-link]")) window.location.href = CONFIG.ROUTES.privacypolicy;
+    if (e.target.closest("[data-privacy-link]")) window.location.href = route("privacypolicy");
     const soon = e.target.closest("[data-soon]");
     if (soon) {
       e.preventDefault();
@@ -317,7 +448,7 @@
   function resetIdle() {
     clearTimeout(idleTimer);
     idleTimer = setTimeout(
-      () => window.location.replace(CONFIG.ROUTES.login + "?timeout=1"),
+      () => { clearSession(); window.location.replace(CONFIG.LOGIN + "?timeout=1"); },
       CONFIG.IDLE_MINUTES * 60 * 1000
     );
   }
@@ -335,12 +466,18 @@
   );
   renderSidebar();
   renderChip();
+  try {
+    if (sessionStorage.getItem("reqsched.denied")) {
+      sessionStorage.removeItem("reqsched.denied");
+      setTimeout(() => toast("warning", "That page isn't for your role", "You were taken back to your own page."), 300);
+    }
+  } catch (e) { /* ignore */ }
 
   window.REQ = {
-    CONFIG, BRAND, ROLES, roleOf,
+    CONFIG, BRAND, ROLES, roleOf, route, currentRole, getSession,
     icon, esc, wait,
     getUser, setUser, fullName,
-    toast, confirm: confirmDialog,
+    toast, confirm: confirmDialog, exportCSV, saveBlob, toastHost, raiseHost,
     openSignOut, openDialog, closeDialog, lockScroll,
   };
 })();
