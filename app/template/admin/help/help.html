@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REQSched | Help</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../../static/css/shared/privacy.css" />
+  <link rel="stylesheet" href="../../../static/css/shared/layout.css" />
+  <link rel="stylesheet" href="../../../static/css/admin/help/help.css" />
+</head>
+<body data-page="help">
+
+  <div class="app">
+    <aside data-sidebar></aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <h1>Admin Help Center</h1>
+          <p>Guidelines for managing accounts and other question/concern.</p>
+        </div>
+        <a data-user-chip></a>
+      </header>
+
+      <main class="content" id="content" aria-busy="true">
+
+        <!-- ============ SKELETON (removed by help.js when ready) ============ -->
+        <div class="help-skeleton" id="helpSkeleton" aria-hidden="true">
+          <div class="sk-card">
+            <div class="sk sk-line w-30 h-lg"></div>
+            <div class="sk sk-line w-90"></div>
+            <div class="sk sk-line w-70"></div>
+            <div class="sk sk-search"></div>
+            <div class="sk-chips">
+              <span class="sk sk-chip"></span><span class="sk sk-chip"></span><span class="sk sk-chip"></span>
+              <span class="sk sk-chip"></span><span class="sk sk-chip"></span>
+            </div>
+          </div>
+          <div class="sk-grid">
+            <div class="sk-card"><div class="sk sk-line w-40 h-md"></div><div class="sk sk-line w-90"></div><div class="sk sk-line w-80"></div><div class="sk sk-line w-60"></div></div>
+            <div class="sk-card"><div class="sk sk-line w-40 h-md"></div><div class="sk sk-line w-90"></div><div class="sk sk-line w-80"></div><div class="sk sk-line w-60"></div></div>
+          </div>
+          <div class="sk-card">
+            <div class="sk sk-line w-35 h-md"></div>
+            <div class="sk sk-row"></div><div class="sk sk-row"></div><div class="sk sk-row"></div><div class="sk sk-row"></div>
+          </div>
+          <div class="sk-card">
+            <div class="sk sk-line w-35 h-md"></div>
+            <div class="sk sk-row"></div><div class="sk sk-row"></div><div class="sk sk-row"></div>
+          </div>
+        </div>
+
+        <!-- ============ REAL CONTENT ============ -->
+        <div class="content-inner" id="helpContent" hidden>
+
+          <!-- Intro + search -->
+          <section class="help-hero">
+            <div class="hero-text">
+              <span class="eyebrow">OPPDC Request Management System</span>
+              <h2>How can we help you today?</h2>
+              <p>Guide for the <strong>Admin (Account Manager)</strong>. The Admin manages accounts, privacy settings and system updates, and <strong>cannot open request files or datasets</strong>.</p>
+            </div>
+
+            <form class="help-search" role="search" onsubmit="return false">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>
+              <input type="search" id="helpSearch" placeholder="Search help, e.g. “reset password”, “breach”, “backup”" autocomplete="off" aria-label="Search help topics" />
+              <button type="button" class="search-clear" id="searchClear" aria-label="Clear search" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg></button>
+            </form>
+
+            <nav class="quick-nav" aria-label="Help topics">
+              <a href="#sec-role">Your role</a>
+              <a href="#sec-signin">Sign in</a>
+              <a href="#sec-accounts">Accounts</a>
+              <a href="#sec-privacy">Privacy &amp; access</a>
+              <a href="#sec-breach" class="chip-alert">Data breach</a>
+              <a href="#sec-system">System &amp; settings</a>
+              <a href="#sec-audit">Audit log</a>
+              <a href="#sec-fixes">Quick fixes</a>
+              <a href="#sec-faq">FAQ</a>
+              <a href="#sec-contacts">Contacts</a>
+            </nav>
+
+            <div class="hero-tools">
+              <span class="result-count" id="resultCount" aria-live="polite"></span>
+              <div class="tool-btns">
+                <button type="button" class="btn-ghost" id="expandAll">Expand all</button>
+                <button type="button" class="btn-ghost" id="collapseAll">Collapse all</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Emergency banner -->
+          <aside class="callout callout-danger" data-searchable>
+            <strong>Suspect a data breach?</strong>
+            <span>Suspend affected accounts, then tell the DPO immediately. <a href="#sec-breach">See the 5 steps</a>.</span>
+          </aside>
+
+          <!-- ROLE -->
+          <section class="help-section" id="sec-role" data-section>
+            <h3><span class="num">1</span> Your role</h3>
+            <div class="two-col">
+              <div class="can-card" data-searchable>
+                <h4>You can</h4>
+                <ul class="check-list">
+                  <li>Add, approve, decline, suspend and reactivate accounts</li>
+                  <li>Send password-reset links and reset verification</li>
+                  <li>Set what the public board shows and who can open sensitive requests</li>
+                  <li>Set attachment retention and name the DPO</li>
+                  <li>Schedule system updates and turn maintenance mode on or off</li>
+                  <li>Review the audit log</li>
+                </ul>
+              </div>
+              <div class="cannot-card" data-searchable>
+                <h4>You cannot</h4>
+                <ul class="cross-list">
+                  <li>Open request files, attachments or datasets</li>
+                  <li>See or set anyone's password</li>
+                  <li>Open, correct or delete a person's data on request (send it to the DPO)</li>
+                  <li>Delete audit logs</li>
+                  <li>Change priority ranges without the office head's approval</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <!-- SIGN IN -->
+          <section class="help-section" id="sec-signin" data-section>
+            <h3><span class="num">2</span> Signing in &amp; security</h3>
+
+            <details class="help-item" open>
+              <summary>How do I sign in?</summary>
+              <div class="item-body">
+                <ol>
+                  <li>Enter your <strong>employee ID</strong>.</li>
+                  <li>Enter your <strong>password</strong>.</li>
+                  <li>Enter the <strong>6-digit verification code</strong> from your authenticator.</li>
+                </ol>
+              </div>
+            </details>
+
+            <details class="help-item">
+              <summary>Why was I signed out automatically?</summary>
+              <div class="item-body">
+                <p>For security, you are signed out after <span class="ph">[10]</span> minutes of inactivity. Sign in again. Unsaved changes on the page may be lost, so finish and save before stepping away.</p>
+              </div>
+            </details>
+
+            <details class="help-item">
+              <summary>Good security habits for the Admin</summary>
+              <div class="item-body">
+                <ul>
+                  <li>Never share your password or verification code, not even with the system support team.</li>
+                  <li>Always use <strong>Sign Out</strong> on shared computers.</li>
+                  <li>Use only your own account. Do not let others work under your ID.</li>
+                  <li>Report lost phones or unfamiliar sign-in alerts to the DPO right away.</li>
+                </ul>
+              </div>
+            </details>
+          </section>
+
+          <!-- ACCOUNTS -->
+          <section class="help-section" id="sec-accounts" data-section>
+            <h3><span class="num">3</span> Accounts</h3>
+
+            <details class="help-item" open>
+              <summary>Add an account</summary>
+              <div class="item-body">
+                <ol>
+                  <li>Go to <strong>Account Management</strong>, then <strong>Add account</strong>.</li>
+                  <li>Enter the <strong>employee ID</strong>, <strong>name</strong> and <strong>role</strong> (Receiver &amp; Releaser).</li>
+                  <li>Select <strong>Create</strong>.</li>
+                </ol>
+                <p>The staff member sets their own password through a one-time link. You never see it.</p>
+              </div>
+            </details>
+
+            <details class="help-item">
+              <summary>Approve or decline an account awaiting approval</summary>
+              <div class="item-body">
+                <p>Check with the staff member's <strong>supervisor</strong> first, then choose <strong>Approve</strong> or <strong>Decline</strong>. Do not approve an account if the supervisor has not confirmed.</p>
+              </div>
+            </details>
+
+            <details class="help-item">
+              <summary>Suspend or reactivate an account</summary>
+              <div class="item-body">
+                <ul>
+                  <li><strong>Suspend</strong> an account the <strong>same day</strong> a staff member leaves or transfers.</li>
+                  <li><strong>Reactivate</strong> only after the supervisor confirms.</li>
+                  <li>Suspend immediately if you suspect the account was misused.</li>
+                </ul>
+              </div>
+            </details>
+
+            <details class="help-item">
+              <summary>Reset a password</summary>
+              <div class="item-body">
+                <p>Select the account and choose <strong>Reset password</strong>. A one-time link is sent to the staff member. Admins never see passwords. If the link was already used or has expired, send a new one.</p>
+              </div>
+            </details>
+
+            <details class="help-item">
+              <summary>Reset a verification (6-digit code) setup</summary>
+              <div class="item-body">
+                <p>Use this when a staff member gets a new phone or the code is not accepted. Confirm their identity with their supervisor first, then choose <strong>Reset verification</strong>. They will set it up again at their next sign-in.</p>
+              </div>
+            </details>
+
+            <details class="help-item">
+              <summary>A staff member's name, ID or role is wrong</summary>
+              <div class="item-body">
+                <p>Correct it in <strong>Account Management</strong>. Note the reason with the supervisor's confirmation. Every account change is recorded in the audit log.</p>
+              </div>
+            </details>
+          </section>
+
+          <!-- PRIVACY -->
+          <section class="help-section" id="sec-privacy" data-section>
+            <h3><span class="num">4</span> Privacy &amp; access</h3>
+
+            <details class="help-item" open>
+              <summary>What can I set in Privacy &amp; Access?</summary>
+              <div class="item-body">
+                <ul>
+                  <li>What the <strong>public board</strong> shows.</li>
+                  <li>Who can open <strong>sensitive requests</strong> and <strong>attachments</strong>.</li>
+                  <li>How long <strong>attachments are kept</strong>.</li>
+                  <li>Who the <strong>Data Protection Officer (DPO)</strong> is.</li>
+                </ul>
+              </div>
+            </details>
+
+            <details class="help-item">
+              <summary>A person asks to see, correct or delete their data</summary>
+              <div class="item-body">
+                <div class="callout callout-warn inline">
+                  <strong>Do not open or change the record.</strong>
+                </div>
+                <p>Send the request to the DPO <strong>the same day</strong>. Include the person's name, how they contacted you, and exactly what they asked for.</p>
+              </div>
+            </details>
+
+            <details class="help-item">
+              <summary>Someone asks me to open a request file or attachment for them</summary>
+              <div class="item-body">
+                <p>The Admin cannot open request files or datasets. Refer them to the Receiver &amp; Releaser handling the request, or to the DPO if it is a privacy matter.</p>
+              </div>
+            </details>
+
+            <details class="help-item">
+              <summary>Before I change a privacy setting</summary>
+              <div class="item-body">
+                <ul>
+                  <li>Confirm the change with the head of office or the DPO.</li>
+                  <li>Remember that the public board updates for everyone.</li>
+                  <li>Check the board after saving.</li>
+                </ul>
+              </div>
+            </details>
+          </section>
+
+          <!-- BREACH -->
+          <section class="help-section help-section-alert" id="sec-breach" data-section>
+            <h3><span class="num">5</span> If you suspect a data breach</h3>
+            <div class="steps" data-searchable>
+              <ol class="step-list">
+                <li><strong>Contain it.</strong> Suspend affected accounts and, if needed, turn on maintenance mode.</li>
+                <li><strong>Record</strong> what happened, when, and which records may be affected.</li>
+                <li><strong>Tell the DPO immediately.</strong></li>
+                <li>The <strong>DPO and the head of office</strong> decide on notifying the National Privacy Commission and affected persons.</li>
+                <li><strong>Keep all logs.</strong> Do not delete anything.</li>
+              </ol>
+            </div>
+            <details class="help-item">
+              <summary>What counts as a possible breach?</summary>
+              <div class="item-body">
+                <ul>
+                  <li>Someone signed in with another person's account.</li>
+                  <li>Repeated failed sign-ins followed by a success.</li>
+                  <li>Attachments opened without a reason or at odd hours.</li>
+                  <li>Account changes you did not make.</li>
+                  <li>A lost or stolen device used for work.</li>
+                </ul>
+                <p>When in doubt, report it. It is better to report a false alarm than to miss a real breach.</p>
+              </div>
+            </details>
+          </section>
+
+          <!-- SYSTEM -->
+          <section class="help-section" id="sec-system" data-section>
+            <h3><span class="num">6</span> System updates &amp; settings</h3>
+
+            <details class="help-item" open>
+              <summary>Update the system</summary>
+              <div class="item-body">
+                <ol>
+                  <li>Read the <strong>release notes</strong>.</li>
+                  <li>Choose <strong>Schedule update</strong> outside office hours. A backup runs first.</li>
+                  <li>Afterward, check <strong>sign-in</strong> and the <strong>public board</strong>.</li>
+                </ol>
+              </div>
+            </details>
+
+            <details class="help-item">
+              <summary>Backups and restore</summary>
+              <div class="item-body">
+                <p>Backups are <strong>daily and automatic</strong>. Test a restore <span class="ph">[every quarter]</span> so you know it works before you need it.</p>
+              </div>
+            </details>
+
+            <details class="help-item">
+              <summary>Maintenance mode</summary>
+              <div class="item-body">
+                <p>Maintenance mode <strong>pauses the public board</strong>. Tell staff before you turn it on, and turn it off when finished. A blank public board is often caused by maintenance mode being left on.</p>
+              </div>
+            </details>
+
+            <details class="help-item">
+              <summary>Priority ranges (colors)</summary>
+              <div class="item-body">
+                <ul class="priority-list">
+                  <li><span class="dot dot-red"></span><strong>Red</strong> overdue or 1 day or less</li>
+                  <li><span class="dot dot-orange"></span><strong>Orange</strong> 2 to 3 days</li>
+                  <li><span class="dot dot-yellow"></span><strong>Yellow</strong> 4 to 7 days</li>
+                  <li><span class="dot dot-green"></span><strong>Green</strong> more than 7 days</li>
+                </ul>
+                <p>Change these only with the <strong>office head's approval</strong>.</p>
+              </div>
+            </details>
+          </section>
+
+          <!-- AUDIT -->
+          <section class="help-section" id="sec-audit" data-section>
+            <h3><span class="num">7</span> Audit log</h3>
+            <details class="help-item" open>
+              <summary>What should I look for?</summary>
+              <div class="item-body">
+                <p>Review the log <span class="ph">[weekly]</span>. Look for:</p>
+                <ul>
+                  <li>Sign-ins at <strong>odd hours</strong>.</li>
+                  <li><strong>Repeated failed</strong> sign-ins.</li>
+                  <li>Attachments <strong>opened without a reason</strong>.</li>
+                  <li>Account changes <strong>you did not make</strong>.</li>
+                </ul>
+                <p>Report anything unusual to the DPO. Never delete log entries.</p>
+              </div>
+            </details>
+          </section>
+
+          <!-- QUICK FIXES -->
+          <section class="help-section" id="sec-fixes" data-section>
+            <h3><span class="num">8</span> Quick fixes</h3>
+
+            <details class="help-item" open>
+              <summary>I cannot sign in</summary>
+              <div class="item-body"><p>Check the <strong>employee ID</strong>, then <strong>reset the password</strong>. If the account shows suspended or pending, check its status in Account Management.</p></div>
+            </details>
+
+            <details class="help-item">
+              <summary>The verification code is not accepted</summary>
+              <div class="item-body"><p>Check the <strong>phone's date and time</strong> (set to automatic), then <strong>reset verification</strong>.</p></div>
+            </details>
+
+            <details class="help-item">
+              <summary>The public board is blank</summary>
+              <div class="item-body"><p>Check whether <strong>maintenance mode</strong> is on. Also review what the board is set to show in Privacy &amp; Access.</p></div>
+            </details>
+
+            <details class="help-item">
+              <summary>A new staff member did not get the password link</summary>
+              <div class="item-body"><p>Confirm the account is approved and not suspended, then send a new reset link. Links are one-time and may already have been used or expired.</p></div>
+            </details>
+
+            <details class="help-item">
+              <summary>A staff member can still sign in after leaving</summary>
+              <div class="item-body"><p><strong>Suspend the account now</strong>, then check the audit log for activity after their last day and report anything unusual to the DPO.</p></div>
+            </details>
+
+            <details class="help-item">
+              <summary>An update went wrong</summary>
+              <div class="item-body"><p>Check sign-in and the public board first. If either fails, contact system support right away and mention the update time. A backup was taken before the update.</p></div>
+            </details>
+
+            <details class="help-item">
+              <summary>Priority colors look wrong</summary>
+              <div class="item-body"><p>Compare against the ranges in <a href="#sec-system">System &amp; settings</a>. If the ranges were changed, confirm that the office head approved it.</p></div>
+            </details>
+
+            <details class="help-item">
+              <summary>The page is slow, blank or shows an error</summary>
+              <div class="item-body"><p>Refresh the page, then sign out and in. If it continues, note the page and time and contact system support.</p></div>
+            </details>
+          </section>
+
+          <!-- FAQ -->
+          <section class="help-section" id="sec-faq" data-section>
+            <h3><span class="num">9</span> FAQ</h3>
+
+            <details class="help-item">
+              <summary>Can I see a staff member's password?</summary>
+              <div class="item-body"><p>No. Admins never see passwords. Send a one-time reset link instead.</p></div>
+            </details>
+
+            <details class="help-item">
+              <summary>Can I open a request to check its details?</summary>
+              <div class="item-body"><p>No. The Admin cannot open request files or datasets.</p></div>
+            </details>
+
+            <details class="help-item">
+              <summary>Who decides about reporting to the National Privacy Commission?</summary>
+              <div class="item-body"><p>The DPO and the head of office, not the Admin. Your part is to contain, record and report.</p></div>
+            </details>
+
+            <details class="help-item">
+              <summary>What is the DPO?</summary>
+              <div class="item-body"><p>The Data Protection Officer, the person responsible for privacy and data requests in the office. You set who this is in Privacy &amp; Access.</p></div>
+            </details>
+
+            <details class="help-item">
+              <summary>Should I delete old logs or accounts to save space?</summary>
+              <div class="item-body"><p>No. Keep all logs. Suspend accounts instead of removing them so the history stays intact.</p></div>
+            </details>
+          </section>
+
+          <!-- CONTACTS -->
+          <section class="help-section" id="sec-contacts" data-section>
+            <h3><span class="num">10</span> Contacts</h3>
+            <p class="muted">For questions or concerns not covered here, please contact the system administrator.</p>
+            <div class="contact-grid" data-searchable>
+              <div class="contact-card">
+                <span class="contact-label">Data Protection Officer</span>
+                <span class="ph">[name]</span>
+                <span class="ph">[email]</span>
+                <span class="ph">[phone]</span>
+              </div>
+              <div class="contact-card">
+                <span class="contact-label">System support</span>
+                <span class="ph">[name]</span>
+                <span class="ph">[email]</span>
+                <span class="ph">[phone]</span>
+              </div>
+              <div class="contact-card">
+                <span class="contact-label">Head of office</span>
+                <span class="ph">[name]</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Empty state for search -->
+          <div class="empty-state" id="emptyState" hidden>
+            <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>
+            <h4>No results found</h4>
+            <p>Try a different word, or contact the system administrator.</p>
+            <button type="button" class="btn-primary" id="emptyReset">Clear search</button>
+          </div>
+
+        </div>
+
+        <noscript>
+          <style>#helpSkeleton{display:none}#helpContent{display:block!important}</style>
+        </noscript>
+      </main>
+    </div>
+  </div>
+
+  <script src="../../../static/script/shared/privacy.js"></script>
+  <script src="../../../static/script/shared/layout.js"></script>
+  <script src="../../../static/script/admin/help/help.js"></script>
+</body>
+</html>

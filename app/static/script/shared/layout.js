@@ -22,6 +22,8 @@
       accounts: "../accounts/accounts.html",
       privacy: "../privacy-access/privacy-access.html",
       profile: "../profile/profile.html",
+      help: "../help/help.html",
+      privacypolicy: "../privacypolicy/privacypolicy.html",
     },
     IDLE_MINUTES: 10, // same as the login page: "Sessions end after 10 minutes"
   };
@@ -159,20 +161,20 @@
 
     el.className = "sidebar";
     el.innerHTML = `
-      <div class="brand">
+      <a class="brand" href="${R.dashboard}" aria-label="${esc(BRAND.NAME)} dashboard"${page === "dashboard" ? ' aria-current="page"' : ""} style="text-decoration:none;color:inherit">
         <div class="brand-logo">${logoMarkup()}</div>
         <div class="brand-text"><strong>${esc(BRAND.NAME)}</strong><span>${esc(BRAND.SUBTITLE)}</span></div>
-      </div>
+      </a>
       <nav class="nav" aria-label="Main">
         ${link("dashboard", "squares-2x2", "Dashboard")}
         <p class="nav-label">Management</p>
         ${link("accounts", "user-group", "Account Management")}
         ${link("privacy", "shield-check", "Privacy &amp; Access")}
-        <a class="nav-item" href="#" data-soon>${icon("question-mark-circle")}Help</a>
+        ${link("help", "question-mark-circle", "Help")}
       </nav>
       <div class="sidebar-foot">
         <button type="button" class="signout" data-signout><span>Sign Out</span>${icon("arrow-right-on-rectangle")}</button>
-        <button type="button" class="privacy-link" data-open-privacy>Privacy Policy</button>
+        <button type="button" class="privacy-link" data-privacy-link${page === "privacypolicy" ? ' aria-current="page"' : ""}>Privacy Policy</button>
       </div>`;
     wireLogos(el);
   }
@@ -302,6 +304,7 @@
 
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-signout]")) openSignOut();
+    if (e.target.closest("[data-privacy-link]")) window.location.href = CONFIG.ROUTES.privacypolicy;
     const soon = e.target.closest("[data-soon]");
     if (soon) {
       e.preventDefault();
