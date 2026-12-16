@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Submissions · REQSched</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="css/staff.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side"></aside>
+  <main class="main">
+    <header class="top">
+      <div>
+        <h1>List of Submissions</h1>
+        <p class="sub">Staff (Receiving) · Record the request, classify it, then forward it to Manager.</p>
+      </div>
+      <a class="userchip" id="userChip" href="profile.html"></a>
+    </header>
+
+    <section class="content">
+      <div class="stats">
+        <div class="stat"><small>All Submission</small><b id="nAll">0</b></div>
+        <div class="stat"><small>Pending</small><b id="nPend">0</b></div>
+        <div class="stat"><small>On-going</small><b id="nOn">0</b></div>
+        <div class="stat"><small>Complete</small><b id="nDone">0</b></div>
+      </div>
+
+      <div class="toolbar">
+        <input id="q" type="search" placeholder="Search reference no. or requesting office" aria-label="Search submissions">
+        <a class="btn small" href="receive.html" style="display:inline-flex;align-items:center">+ New request</a>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Reference no.</th><th>Requesting office</th><th>Type</th><th>Status</th><th>Date Recorded</th><th>Actions</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <span id="pageInfo"></span>
+        <button class="btn small" id="prev">Previous</button>
+        <button class="btn small" id="next">Next</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="../app.js"></script>
+<script src="js/staff.js"></script>
+<script src="js/submissions.js"></script>
+</body>
+</html>

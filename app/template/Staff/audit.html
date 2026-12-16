@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit Log & Privacy · REQSched</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="css/staff.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side"></aside>
+  <main class="main">
+    <header class="top">
+      <div>
+        <h1>Audit Log &amp; Privacy</h1>
+        <p class="sub">Every action is recorded. Privacy controls follow the Data Privacy Act of 2012 (RA 10173).</p>
+      </div>
+      <a class="userchip" id="userChip" href="profile.html"></a>
+    </header>
+
+    <section class="content">
+      <div class="audit-tools">
+        <input id="q" type="search" placeholder="Search record log" aria-label="Search record log">
+        <select id="role" aria-label="Filter by role"><option value="">Role</option></select>
+        <select id="action" aria-label="Filter by action"><option value="">Action</option></select>
+      </div>
+      <div class="audit-card">
+        <header>Audit log <small id="today"></small></header>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>Time</th><th>User</th><th>Role</th><th>Action</th><th>Record</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="../app.js"></script>
+<script src="js/staff.js"></script>
+<script src="js/audit.js"></script>
+</body>
+</html>
