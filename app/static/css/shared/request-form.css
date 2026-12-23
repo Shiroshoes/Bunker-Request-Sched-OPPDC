@@ -1,0 +1,51 @@
+/* Pieces of the request form shared by New Request and the Edit dialog on My Submissions */
+
+.type-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.type-opt {
+  position: relative; display: flex; flex-direction: column; gap: 3px;
+  padding: 12px 14px; cursor: pointer;
+  background: #fff; border: 1px solid var(--line-2); border-radius: 10px;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.type-opt:hover { border-color: #aebbd6; }
+.type-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.type-opt b { font-size: 14px; }
+.type-opt span { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.type-opt:has(input:checked) { background: #eef3fd; border-color: var(--link); box-shadow: 0 0 0 1px var(--link); }
+.type-opt:has(input:focus-visible) { outline: 2px solid var(--link); outline-offset: 2px; }
+
+@media (max-width: 560px) { .type-pick { grid-template-columns: 1fr; } }
+
+/* Attached documents */
+.field-hint { display: block; margin: 2px 0 8px; font-size: 13px; color: var(--muted); }
+.attach .drop {
+  position: relative; display: flex; justify-content: center; margin: 0; font-weight: 400; flex-direction: column; align-items: center; gap: 4px;
+  padding: 22px 16px; text-align: center; cursor: pointer;
+  background: #fbfcff; border: 2px dashed var(--line-2); border-radius: 12px;
+  transition: border-color .15s, background .15s;
+}
+.attach .drop:hover, .attach .drop.over { border-color: var(--link); background: #eef3fd; }
+.drop:focus-within { outline: 2px solid var(--link); outline-offset: 2px; }
+.drop.invalid { border-color: var(--danger); background: var(--danger-bg); }
+.drop.full { opacity: .6; }
+.drop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.drop-ico svg { width: 28px; height: 28px; fill: none; stroke: var(--link); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.drop-main { font-size: 15px; color: var(--navy); }
+.drop-main b { color: var(--link); }
+.drop-sub { font-size: 13px; color: var(--muted); }
+
+.file-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.file-item {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+  background: #fff; border: 1px solid var(--line-2); border-radius: 10px;
+}
+.file-ico { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: #eef3fd; }
+.file-ico svg { width: 20px; height: 20px; fill: none; stroke: var(--link); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.file-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-name small { display: block; margin-top: 1px; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.file-x { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; color: var(--muted); }
+.file-x:hover { background: var(--danger-bg); color: var(--danger); }
+.file-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.file-name a { color: inherit; text-decoration: none; }
+.file-name a:hover { color: var(--link); text-decoration: underline; }
+.file-name em { font-style: normal; font-weight: 600; color: var(--link); }

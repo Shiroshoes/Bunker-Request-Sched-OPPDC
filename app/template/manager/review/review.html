@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="../../../static/css/shared/privacy.css" />
   <link rel="stylesheet" href="../../../static/css/shared/layout.css" />
   <link rel="stylesheet" href="../../../static/css/shared/workflow.css" />
+  <link rel="stylesheet" href="../../../static/css/shared/file-viewer.css" />
   <link rel="stylesheet" href="../../../static/css/manager/review/review.css" />
 </head>
 <body data-page="review" data-role="manager">
@@ -30,7 +31,11 @@
         <div class="rv-grid">
           <aside class="panel queue-panel">
             <h2>Review queue <small id="qCount"></small></h2>
-            <p class="panel-sub">Nearest deadline first</p>
+            <div class="tabs tabs-sm" role="tablist" aria-label="Review queue list">
+              <button type="button" class="tab" role="tab" data-view="active" aria-selected="true">Active <span class="tab-count" id="countActive">0</span></button>
+              <button type="button" class="tab" role="tab" data-view="archived" aria-selected="false">Archived <span class="tab-count" id="countArchived">0</span></button>
+            </div>
+            <p class="panel-sub" id="qSub">Nearest deadline first</p>
             <div class="queue" id="queue"></div>
           </aside>
           <div class="panel" id="detail" aria-live="polite"></div>
@@ -39,10 +44,10 @@
     </div>
   </div>
 
-  <script src="../../../static/script/shared/privacy.js"></script>
   <script src="../../../static/script/shared/layout.js"></script>
+  <script src="../../../static/script/shared/sound.js"></script>
   <script src="../../../static/script/shared/request-store.js"></script>
-  <script src="../../../static/script/shared/sample-data.js"></script>
+  <script src="../../../static/script/shared/file-viewer.js"></script>
   <script src="../../../static/script/manager/review/review.js"></script>
 </body>
 </html>

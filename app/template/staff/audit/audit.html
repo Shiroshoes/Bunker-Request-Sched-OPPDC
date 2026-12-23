@@ -45,9 +45,19 @@
             <button type="button" class="btn btn-outline" id="resetBtn" disabled>
               <svg class="icon"><use href="#i-arrow-path"/></svg>Reset
             </button>
-            <button type="button" class="btn btn-outline" id="csvBtn">
-              <svg class="icon"><use href="#i-arrow-down-tray"/></svg>Download CSV
-            </button>
+            <div class="dl-menu" id="dlMenu">
+              <button type="button" class="btn btn-outline" id="csvBtn" aria-haspopup="menu" aria-expanded="false">
+                <svg class="icon"><use href="#i-arrow-down-tray"/></svg>Download CSV
+                <svg class="icon chev"><use href="#i-chevron-down"/></svg>
+              </button>
+              <div class="dl-pop" id="dlPop" role="menu" hidden>
+                <p class="dl-title">Download which period?</p>
+                <button type="button" role="menuitem" data-period="day"><b>Daily</b><span id="dlDay"></span></button>
+                <button type="button" role="menuitem" data-period="week"><b>Weekly</b><span id="dlWeek"></span></button>
+                <button type="button" role="menuitem" data-period="month"><b>Monthly</b><span id="dlMonth"></span></button>
+                <button type="button" role="menuitem" data-period="all"><b>All records</b><span id="dlAll"></span></button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -71,8 +81,8 @@
     </div>
   </div>
 
-  <script src="../../../static/script/shared/privacy.js"></script>
   <script src="../../../static/script/shared/layout.js"></script>
+  <script src="../../../static/script/shared/sound.js"></script>
   <script src="../../../static/script/shared/request-store.js"></script>
   <script src="../../../static/script/shared/audit.js"></script>
 </body>

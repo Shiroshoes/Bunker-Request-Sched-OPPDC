@@ -11,18 +11,24 @@
   // the lines shown on the picture and written to the CSV
   function details(r) {
     const at = r.releasedAt || Date.now();
+    const fl = S.files(r);
+    const fileLine = fl.length
+      ? fl.map((f) => f.name + (f.size ? ` (${f.size})` : "")).join(", ")
+      : "None";
+    const delivered = r.delivery === "email" && r.officialEmail
+      ? `${VIA.email} (${r.officialEmail})` : (VIA[r.delivery] || VIA.link);
     return [
       ["Reference no.", r.ref],
       ["Requesting office", r.office],
       ["Request type", S.typeLabel(r.type)],
-      ["File", r.file ? r.file.name + (r.file.size ? ` (${r.file.size})` : "") : "None"],
-      ["Delivered via", VIA[r.delivery] || VIA.link],
+      [fl.length > 1 ? "Files" : "File", fileLine],
+      ["Delivered via", delivered],
       ["Released by", r.releasedBy || "Manager"],
       ["Released at", S.when(at)],
       ["Status", r.status],
     ];
   }
-  const timeline = (r) => (r.timeline || []).slice().sort((a, b) => a.t - b.t);
+  const timeline = (r) => (r.timeline || []).toSorted((a, b) => a.t - b.t);
   const fileBase = (r) => `release-${r.ref}`;
 
   // ---------------- CSV ----------------

@@ -1,10 +1,12 @@
 // REQSched Staff: New Request
 // Records a request and forwards it to the Manager (status: Pending).
-// TODO: send it to the API instead of the sample store.
+// The request and its attached formal-request documents are sent to the server
+// (database + protected file storage). The browser copy that the other pages
+// still read is updated with the same reference number the server issued.
 
 (function () {
   "use strict";
-  const { esc, toast, route } = REQ;
+  const { esc, toast, route, icon } = REQ;
   const S = REQStore;
   const $ = (id) => document.getElementById(id);
 
@@ -28,14 +30,18 @@
   $("desc").addEventListener("input", () => { $("descCount").textContent = $("desc").value.length; clear("desc"); });
   ["office", "date"].forEach((id) => $(id).addEventListener("input", () => clear(id)));
 
+  const pick = REQAttach.mount($("attachMount"));
+
   function bad(id, msg) {
+    if (id === "files") { pick.error(msg); return; }
     const e = $(id + "Err");
     e.textContent = msg; e.hidden = !msg;
     $(id).classList.toggle("invalid", !!msg);
+
   }
   const clear = (id) => bad(id, "");
 
-  $("form").addEventListener("submit", (e) => {
+  $("form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const office = $("office").value.trim();
     const desc = $("desc").value.trim();
@@ -45,27 +51,47 @@
     bad("office", office ? "" : "Please enter the requesting office.");
     bad("desc", desc ? "" : "Please describe what is being requested.");
     bad("date", !date ? "Please choose a deadline date." : date < today ? "The deadline can't be in the past." : "");
-    if (!office || !desc || !date || date < today) {
+    bad("files", pick.count() ? "" : "Attach the formal request (letter or signed form) so it can be validated.");
+    if (!office || !desc || !date || date < today || !pick.count()) {
       const first = document.querySelector(".input.invalid");
-      if (first) first.focus();
+      if (first) first.focus(); else pick.focus();
       return;
     }
 
+    const type = document.querySelector('input[name="type"]:checked').value;
+    const contact = $("contact").value.trim();
+    const sensitive = $("sensitive").checked;
+
+    const fd = new FormData();
+    fd.append("data", JSON.stringify({ office, desc, type, contact, sensitive, deadline: dl }));
+    pick.files().forEach((f) => fd.append("files[]", f, f.name));
+
+    const btn = $("saveBtn");
+    btn.disabled = true; btn.textContent = "Uploading...";
+    const res = await REQ.api("POST", "/api/requests", fd);
+    if (!res.ok) {
+      btn.disabled = false; btn.textContent = "Record and forward to Manager";
+      const er = res.data.errors || {};
+      ["office", "desc", "date", "files"].forEach((k) => { if (er[k]) bad(k, er[k]); });
+      if (!Object.keys(er).length) toast("error", "Couldn't record the request", res.data.error || "Please try again.");
+      else { const first = document.querySelector(".input.invalid"); if (first) first.focus(); }
+      return;
+    }
+
+    // keep the browser copy (read by the other pages) in step, with the server's reference number
+    const ref = res.data.ref;
     const data = S.load();
-    const ref = S.nextRef(data);
     const now = Date.now();
     data.requests.push({
-      ref, office, type: document.querySelector('input[name="type"]:checked').value, status: "Pending",
-      contact: $("contact").value.trim(), desc, sensitive: $("sensitive").checked,
-      received: now, deadline: dl,
+      ref, office, type, status: "Pending", contact, desc, sensitive,
+      received: now, deadline: dl, attachments: pick.count(),
       timeline: [{ t: now, text: "Request recorded by Staff" }, { t: now + 1, text: "Forwarded to Manager for review" }],
     });
     S.log(data, "Staff", "Receiving", "Recorded new request", ref);
     S.log(data, "Staff", "Receiving", "Forwarded to Manager", ref);
     S.save(data);
 
-    $("saveBtn").disabled = true;
-    $("saveBtn").textContent = "Forwarding...";
+    btn.textContent = "Forwarding...";
     window.location.href = route("submissions") + "?new=" + encodeURIComponent(ref);
   });
 })();

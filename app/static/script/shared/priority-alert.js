@@ -36,6 +36,26 @@
   }
   const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
+  // the same time, written so the voice reads it naturally
+  function leftSpoken(ms) {
+    const over = ms < 0, a = Math.abs(ms);
+    const mins = Math.floor(a / 6e4), hours = Math.floor(mins / 60), days = Math.floor(hours / 24);
+    const t = days >= 2 ? `${plural(days, "day")} ${plural(hours % 24, "hour")}`
+      : hours >= 1 ? `${plural(hours, "hour")} ${plural(mins % 60, "minute")}` : plural(Math.max(mins, 1), "minute");
+    return over ? `overdue by ${t}` : `${t} left`;
+  }
+  const sound = (kind) => { if (window.REQSound) REQSound.play(kind); };
+  const say = (text, delay) => { if (window.REQSound) setTimeout(() => REQSound.speak(text), delay || 0); };
+
+  // what the voice says for the popup
+  function announcement(urgent, high) {
+    const first = urgent[0] || high[0];
+    const parts = [`Attention. ${plural(urgent.length, "urgent request")} and ${plural(high.length, "high priority request")} need action.`];
+    parts.push(`The most urgent is ${REQSound.spoken(first.ref)} from the ${first.office}, ${leftSpoken(first.msLeft)}.`);
+    parts.push("Please review them now.");
+    return parts.join(" ");
+  }
+
   let known = null;      // urgent refs already announced
   let popup = null;
   let cardEl = null;
@@ -51,6 +71,7 @@
         <span class="ua-left">${esc(leftText(r.msLeft))}</span>
       </div>`;
     const admin = REQ.currentRole() === "admin";
+    const voice = !!window.REQSound && !!window.speechSynthesis;
 
     if (!popup) {
       popup = document.createElement("dialog");
@@ -64,6 +85,7 @@
         <span class="ua-ico">${icon("exclamation-triangle")}</span>
         <div><h3 id="uaTitle">Urgent and high priority requests</h3>
           <p>${plural(total, "request")} ${total === 1 ? "needs" : "need"} action. Do these first.</p></div>
+        ${voice ? `<button type="button" class="ac-x ua-speak" data-act="speak" aria-label="Read this out loud" title="Read out loud">${icon("speaker-wave")}</button>` : ""}
       </div>
       <div class="ua-body">
         ${urgent.length ? `<p class="ua-group urgent">Urgent · ${urgent.length}</p>${urgent.map((r) => row(r, "urgent")).join("")}` : ""}
@@ -81,14 +103,17 @@
     const later = () => { store.set(K_SNOOZE, String(Date.now() + SNOOZE_MS)); };
     popup.onclick = (e) => {
       const act = e.target.closest("[data-act]");
-      if (act && act.dataset.act === "review") { acted = true; store.del(K_SNOOZE); closeDialog(popup); onReview && onReview(urgent); }
-      else if ((act && act.dataset.act === "later") || e.target === popup) { acted = true; later(); closeDialog(popup); }
+      if (act && act.dataset.act === "speak") { REQSound.speak(announcement(urgent, high), { force: true }); return; }
+      if (act && act.dataset.act === "review") { acted = true; store.del(K_SNOOZE); closeDialog(popup); if (window.REQSound) REQSound.stop(); onReview && onReview(urgent); }
+      else if ((act && act.dataset.act === "later") || e.target === popup) { acted = true; later(); closeDialog(popup); if (window.REQSound) REQSound.stop(); }
     };
-    popup.oncancel = () => { if (!acted) later(); }; // Esc counts as "remind me later"
+    popup.oncancel = () => { if (!acted) later(); if (window.REQSound) REQSound.stop(); }; // Esc counts as "remind me later"
 
     store.set(K_SEEN, loginId());
     openDialog(popup);
     popup.querySelector('[data-act="review"]').focus();
+    sound("siren");                                    // the warning sound first,
+    if (window.REQSound) say(announcement(urgent, high), 1000); // then the voice
   }
 
   // ---------------- small card ----------------
@@ -132,6 +157,8 @@
     raiseHost();
     cardEl = el;
     run();
+    sound("alert");
+    say(`${urgent.length ? plural(urgent.length, "urgent request") : ""}${urgent.length && high.length ? " and " : ""}${high.length ? plural(high.length, "high priority request") : ""} need${urgent.length + high.length === 1 ? "s" : ""} attention.`, 500);
   }
 
   // ---------------- main entry ----------------

@@ -7,7 +7,7 @@
 
   // ---- Things you will probably change ----
   const PAGE_SIZE = 20;     // accounts shown per page
-  const SKELETON_MS = 700;  // how long the skeleton shows (remove once real data loads)
+  const SKELETON_MS = 250;  // shortest time the loading skeleton shows (avoids a flash)
 
   const { icon, esc, wait, toast, ROLES, roleOf, fullName } = REQ;
   const F = REQForms;
@@ -19,12 +19,46 @@
   let page = 1;
   let flashId = "";
 
-  // TODO: replace with a real request, e.g. fetch("/api/accounts").then((r) => r.json())
+  // ---- the database (every change is also written to the audit log by the server) ----
+  const dbDate = (x) => { const d = x ? new Date(String(x).replace(" ", "T")) : null; return d && !isNaN(d) ? d : null; };
+  const fromServer = (a) => ({
+    dbId: a.id, id: a.employee_id, first: a.first_name, last: a.last_name,
+    middle: a.middle_initial || "", suffix: a.suffix || "", email: a.account, role: a.role,
+    active: a.status === "active", lastSignIn: dbDate(a.last_sign_in_at),
+  });
+  let loadError = "";
+
   async function loadAccounts() {
-    return REQSample.accounts();
+    const r = await REQ.api("GET", "/api/accounts");
+    if (!r.ok) { loadError = r.data.error || "The accounts could not be loaded."; return null; }
+    loadError = "";
+    return r.data.accounts.map(fromServer);
   }
-  // TODO: send these to your backend. Each one should also write an audit log entry.
-  //   createAccount(data), updateAccount(id, data), setActive(id, true | false)
+  async function reloadAccounts() {
+    const list = await loadAccounts();
+    if (list) accounts = list;
+    return !!list;
+  }
+
+  // server field names -> form field names
+  const FIELD_OF = { first_name: "first", last_name: "last", middle_initial: "middle", suffix: "suffix", account: "email", password: "password", role: "role" };
+  const bodyOf = (v) => ({
+    first_name: v.first, last_name: v.last, middle_initial: v.middle, suffix: v.suffix,
+    account: v.email, role: v.role,
+  });
+  // shows the server's field errors under the fields; returns true if it showed any
+  function showServerErrors(form, f, r) {
+    const errs = r.data && r.data.errors;
+    if (!errs) return false;
+    let first = null;
+    Object.entries(errs).forEach(([k, msg]) => {
+      const field = f[FIELD_OF[k]];
+      if (field) { F.setError(field, msg); first = first || field; }
+    });
+    if (first) first.focus();
+    return !!first;
+  }
+  const problem = (r, fallback) => (r.data && r.data.error) || fallback;
 
   // ---- display helpers ----
   const timeFmt = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
@@ -36,11 +70,6 @@
   }
   const isMe = (a) => a.id === me.employeeId;
 
-  function nextId() {
-    const top = accounts.reduce((m, a) => Math.max(m, parseInt(a.id.replace(/\D/g, ""), 10) || 0), 0);
-    return "OPPDC-" + String(top + 1).padStart(4, "0");
-  }
-
   function visible() {
     const q = filters.q.trim().toLowerCase();
     return accounts
@@ -49,7 +78,14 @@
           (!q || a.id.toLowerCase().includes(q) || fullName(a).toLowerCase().includes(q)) &&
           (!filters.status || (filters.status === "active") === a.active)
       )
-      .sort((a, b) => a.id.localeCompare(b.id));
+      .sort((a, b) => (a.active === b.active ? a.id.localeCompare(b.id) : a.active ? -1 : 1)); // active first, deactivated at the bottom
+  }
+
+  // after a change the row may have moved (e.g. a deactivated account sinks to the bottom): show it
+  function showRow(id) {
+    const i = visible().findIndex((a) => a.id === id);
+    if (i >= 0) page = Math.floor(i / PAGE_SIZE) + 1;
+    flashId = id;
   }
 
   // ---- list ----
@@ -64,7 +100,7 @@
     rowsEl.innerHTML = Array.from({ length: 7 })
       .map(() => `<tr aria-hidden="true">${[1, 2, 3, 4, 5, 6].map((n) => `<td><span class="sk w${n}"></span></td>`).join("")}</tr>`)
       .join("");
-    pagerEl.innerHTML = "";
+    pagerEl.replaceChildren();
   }
 
   function renderStats() {
@@ -86,7 +122,7 @@
   }
 
   function renderPager(total, pages) {
-    if (!total) { pagerEl.innerHTML = ""; return; }
+    if (!total) { pagerEl.replaceChildren(); return; }
     const from = (page - 1) * PAGE_SIZE + 1;
     const to = Math.min(page * PAGE_SIZE, total);
     const buttons = pageNumbers(pages, page)
@@ -166,7 +202,7 @@
   }
 
   pagerEl.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-page]");
+    const b = e.target.closest("button[data-page]");
     if (!b || b.disabled) return;
     const v = b.dataset.page;
     page = v === "prev" ? page - 1 : v === "next" ? page + 1 : Number(v);
@@ -190,8 +226,10 @@
         iconName: "arrow-path",
       });
       if (!ok) return;
-      // TODO: setActive(acc.id, true)
-      acc.active = true;
+      const r = await REQ.api("POST", `/api/accounts/${acc.dbId}/reactivate`);
+      if (!r.ok) return toast("error", "Could not reactivate", problem(r, "Please try again."));
+      await reloadAccounts();
+      showRow(acc.id);
       render();
       toast("success", "Account reactivated", `${fullName(acc)} can sign in again.`);
     }
@@ -231,8 +269,9 @@
         </div>
 
         <div class="field"><label for="${id("email")}">Account</label>
-          <input class="input" id="${id("email")}" name="email" inputmode="email" placeholder="Account@gmail.com"
-                 autocomplete="off" spellcheck="false" autocapitalize="off" /></div>
+          <input class="input" id="${id("email")}" name="email" inputmode="email" placeholder="name@gmail.com"
+                 autocomplete="off" spellcheck="false" autocapitalize="off" />
+          <small class="field-hint">Must be a gmail.com address.</small></div>
 
         <div class="field"><label for="${id("password")}">Password${edit ? ' <span class="opt">(leave blank to keep the current one)</span>' : ""}</label>
           <div class="pw-row">
@@ -387,7 +426,7 @@
       if (v.suffix && !/^((jr|sr)\.?|ii|iii|iv|v)$/i.test(v.suffix)) errs.suffix = "Use Jr., Sr., II, III or IV.";
 
       if (!v.email) errs.email = "Enter the account email.";
-      else if (!F.EMAIL_OK.test(v.email)) errs.email = "That doesn't look like a valid email.";
+      else if (!F.GMAIL_OK.test(v.email)) errs.email = "Enter a gmail.com address (e.g. name@gmail.com).";
       else if (accounts.some((a) => a.email.toLowerCase() === v.email.toLowerCase() && (!current || a.id !== current.id)))
         errs.email = "That account email is already used.";
 
@@ -425,25 +464,33 @@
       }
 
       busy(true, edit ? "SAVING..." : "ADDING...");
-      await wait(500); // TODO: replace with the real request (createAccount / updateAccount)
+      const body = bodyOf(v);
+      if (v.password) body.password = v.password;
+      const r = edit
+        ? await REQ.api("PUT", `/api/accounts/${current.dbId}`, body)
+        : await REQ.api("POST", "/api/accounts", body);
+      busy(false);
 
+      if (!r.ok) {
+        if (!showServerErrors(form, f, r)) toast("error", edit ? "Could not save" : "Could not create the account", problem(r, "Please try again."));
+        else toast("error", "Please check the form", "The server did not accept some fields.");
+        return;
+      }
+
+      // reload from the database so this page always shows what is really saved
+      await reloadAccounts();
       if (edit) {
-        Object.assign(current, { first: v.first, last: v.last, middle: v.middle, suffix: v.suffix, email: v.email, role: v.role });
-        if (isMe(current)) REQ.setUser({ first: v.first, last: v.last, middle: v.middle, suffix: v.suffix, email: v.email });
+        if (isMe(current)) await REQ.refreshUser(true); // keep your own name in the top bar in sync
         const pwNote = v.password ? " The password was changed." : "";
-        flashId = current.id;
-        busy(false);
+        showRow(current.id);
         initial = snapshot();
         REQ.closeDialog(dlg);
         render();
         toast("success", "Account updated", `${fullName(current)} (${current.id}) was saved.${pwNote}`);
       } else {
-        const acc = { id: nextId(), first: v.first, last: v.last, middle: v.middle, suffix: v.suffix, email: v.email, role: v.role, active: true, lastSignIn: null };
-        accounts.push(acc);
         clearFilters(); // make sure the new account is not hidden by a filter
-        page = Math.ceil((visible().findIndex((a) => a.id === acc.id) + 1) / PAGE_SIZE);
-        flashId = acc.id;
-        busy(false);
+        const acc = accounts.find((a) => a.dbId === r.data.id) || accounts[accounts.length - 1];
+        showRow(acc.id);
         REQ.closeDialog(dlg);
         render();
         toast("success", "Account created", `${fullName(acc)} (${acc.id}) can now sign in.`);
@@ -462,12 +509,15 @@
           iconName: "no-symbol",
         });
         if (!ok) return;
-        // TODO: setActive(current.id, false)
-        current.active = false;
+        const r = await REQ.api("POST", `/api/accounts/${current.dbId}/deactivate`);
+        if (!r.ok) return toast("error", "Could not deactivate", problem(r, "Please try again."));
         initial = snapshot(); // so closing does not ask about unsaved changes
+        const name = fullName(current), id = current.id;
+        await reloadAccounts();
+        showRow(id);
         REQ.closeDialog(dlg);
         render();
-        toast("success", "Account deactivated", `${fullName(current)} can no longer sign in.`);
+        toast("success", "Account deactivated", `${name} can no longer sign in.`);
       });
     }
 
@@ -503,12 +553,25 @@
   const editDialog = makeDialog("edit");
   $("addBtn").addEventListener("click", () => createDialog.open());
 
+  function showLoadError() {
+    rowsEl.innerHTML = `
+      <tr><td colspan="6" class="empty">
+        ${icon("inbox")}
+        ${esc(loadError)}<br /><button type="button" id="retryLoad">Try again</button>
+      </td></tr>`;
+    statsEl.replaceChildren();
+    pagerEl.replaceChildren();
+    $("retryLoad").addEventListener("click", () => { renderSkeleton(); start(); });
+  }
+
   // ---- start ----
-  (async function start() {
+  async function start() {
     renderSkeleton();
     const [data] = await Promise.all([loadAccounts(), wait(SKELETON_MS)]);
-    accounts = data;
+    if (data) accounts = data;
     render();
+    if (!data) showLoadError();
     $("content").setAttribute("aria-busy", "false");
-  })();
+  }
+  start();
 })();

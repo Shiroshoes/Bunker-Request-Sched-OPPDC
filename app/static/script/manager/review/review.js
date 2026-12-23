@@ -4,7 +4,7 @@
 
 (function () {
   "use strict";
-  const { icon, esc, toast, openDialog, closeDialog, route, confirm } = REQ;
+  const { icon, esc, toast, route, confirm } = REQ;
   const S = REQStore;
   const $ = (id) => document.getElementById(id);
 
@@ -16,22 +16,35 @@
     "Approved for processing",
   ];
   const MODES = [["auto", "Auto by deadline"], ["urgent", "Mark as Urgent"], ["notUrgent", "Mark as Not urgent"]];
-  // people a request can be assigned to (active Staff accounts)
-  const STAFF = REQSample.accounts().filter((a) => a.role === "staff" && a.active).map((a) => REQ.fullName(a));
 
   let sel = new URLSearchParams(location.search).get("ref");
   let mode = "auto";
+  let view = "active"; // "active" | "archived": the Manager's own archive
 
-  const queue = () => S.load().requests
-    .filter((r) => r.status === "Pending" || r.status === "On-going")
-    .sort((a, b) => a.deadline - b.deadline);
+  const allReqs = () => S.load().requests;
+  const openOnes = () => allReqs().filter((r) => r.status === "Pending" || r.status === "On-going");
+  const queue = () => (view === "archived"
+    ? allReqs().filter((r) => r.archived).sort((a, b) => b.archived - a.archived)
+    : openOnes().filter((r) => !r.archived).sort((a, b) => a.deadline - b.deadline));
   const current = () => queue().find((r) => r.ref === sel);
 
   // ---------------- queue ----------------
   function renderQueue() {
     const q = queue();
     if (!q.find((r) => r.ref === sel)) sel = q[0] ? q[0].ref : null;
-    $("qCount").textContent = q.length ? `(${q.length})` : "";
+    $("qCount").textContent = "";
+    $("countActive").textContent = openOnes().filter((r) => !r.archived).length;
+    $("countArchived").textContent = allReqs().filter((r) => r.archived).length;
+    document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-selected", b.dataset.view === view));
+    $("qSub").textContent = view === "archived" ? "Most recently archived first" : "Nearest deadline first";
+    if (view === "archived") {
+      $("queue").innerHTML = q.length ? q.map((r) => `<button type="button" class="q-item${r.ref === sel ? " sel" : ""}" data-ref="${esc(r.ref)}"${r.ref === sel ? ' aria-current="true"' : ""}>
+        <div class="q-top"><b>${esc(r.ref)}</b>${S.statusPill(r.status)}</div>
+        <div class="q-office">${esc(r.office)}</div>
+        <div class="q-left">Archived ${esc(S.dateShort(r.archived))}</div></button>`).join("")
+        : `<p class="panel-sub">Nothing is archived. Archive requests you no longer need in your queue.</p>`;
+      return;
+    }
     $("queue").innerHTML = q.length ? q.map((r) => {
       const lv = S.level(r), cls = lv.toLowerCase();
       return `<button type="button" class="q-item ${cls}${r.ref === sel ? " sel" : ""}" data-ref="${esc(r.ref)}"${r.ref === sel ? ' aria-current="true"' : ""}>
@@ -55,18 +68,46 @@
     $("hint").textContent = hintText(r);
   }
 
+  // ---------------- attached documents (from the server, Manager only) ----------------
+  const attCache = {};
+  function paintAttachments(ref, list) {
+    const box = $("attBody");
+    if (!box || box.dataset.ref !== ref) return;
+    const items = list || [];
+    box.innerHTML = items.map((a, i) => `<div class="att-item">
+            <span class="att-ico">${icon(/^(png|jpe?g)$/.test(a.ext) ? "photo" : "document-text")}</span>
+            <span class="att-name">${esc(a.name)}<small>${esc(a.ext.toUpperCase())} &middot; ${esc(a.size)}</small></span>
+            <button type="button" class="btn btn-outline btn-sm" data-view="${i}">View</button>
+            <a class="btn btn-outline btn-sm" href="${esc(a.url)}" download>${icon("arrow-down-tray")}Download</a></div>`).join("")
+      || '<p class="hint">No attached documents are on file for this request.</p>';
+    box.onclick = (e) => {
+      const v = e.target.closest("[data-view]");
+      if (v) REQFileView.open(items, Number(v.dataset.view)); // pop-up, not a new tab
+    };
+  }
+  async function loadAttachments(ref) {
+    const box = $("attBody");
+    if (box) box.dataset.ref = ref;
+    if (ref in attCache) { paintAttachments(ref, attCache[ref]); return; }
+    const res = await REQ.api("GET", "/api/requests/" + encodeURIComponent(ref) + "/attachments");
+    attCache[ref] = res.ok ? res.data.attachments : null;
+    paintAttachments(ref, attCache[ref]);
+  }
+
   function renderDetail() {
     const r = current();
     if (!r) {
-      $("detail").innerHTML = `<div class="empty-detail">${icon("inbox")}Select a request from the queue to review it.</div>`;
+      $("detail").innerHTML = `<div class="empty-detail">${icon("inbox")}${view === "archived" ? "Select an archived request to see it or restore it." : "Select a request from the queue to review it."}</div>`;
       return;
     }
+    if (view === "archived") return renderArchivedDetail(r);
     mode = MODES.some((m) => m[0] === r.priorityMode) ? r.priorityMode : "auto";
     const ongoing = r.status === "On-going";
     const lv = S.level(r, mode);
-    const checks = r.checks || [false, false, false, false];
-    const staffOpts = ['<option value="">Select staff</option>']
-      .concat(STAFF.map((n) => `<option${r.assignee === n ? " selected" : ""}>${esc(n)}</option>`)).join("");
+    // The checklist starts empty and is only ticked by the Manager (each item, or "Check all").
+    // What was ticked is kept while the page is open, so nothing resets when the screen refreshes.
+    // Once the request is On-going the checklist is done: it shows ticked and locked.
+    const ticked = ongoing ? CHECKS.map(() => true) : (checkState[r.ref] || CHECKS.map(() => false));
 
     $("detail").innerHTML = `
       <div class="d-head">
@@ -75,6 +116,8 @@
       </div>
       <p class="d-sub">${esc(r.office)} · ${esc(S.typeLabel(r.type))} · Received ${esc(S.dateShort(r.received))}${r.contact ? " · " + esc(r.contact) : ""}</p>
       ${r.desc ? `<p class="d-desc">${esc(r.desc)}</p>` : ""}
+
+      <div class="blk" id="attBlk"><h3>Attached documents <span>(formal request)</span></h3><div id="attBody" class="att-body"><p class="hint">Loading...</p></div></div>
 
       <div class="leftbox" id="leftbox">
         <div><small>Remaining time (deadline minus current date and time)</small><span class="big" id="leftBig"></span></div>
@@ -86,19 +129,16 @@
         <p class="hint" id="hint"></p>
       </div>
 
-      <div class="blk"><h3>Review checklist</h3>
-        ${CHECKS.map((c, i) => `<label class="check"><input type="checkbox" data-check="${i}"${checks[i] ? " checked" : ""} /><span>${esc(c)}</span></label>`).join("")}
+      <div class="blk"><div class="blk-head"><h3>Review checklist${ongoing ? " <span>(completed)</span>" : ""}</h3>
+        ${ongoing ? "" : `<button type="button" class="link-btn" id="checkAll" aria-pressed="false">${icon("check-circle")}<span>Check all</span></button>`}</div>
+        ${CHECKS.map((c, i) => `<label class="check"><input type="checkbox" data-check="${i}" autocomplete="off"${ticked[i] ? " checked" : ""}${ongoing ? " disabled" : ""} /><span>${esc(c)}</span></label>`).join("")}
       </div>
 
-      <div class="blk"><h3>Schedule</h3>
-        <div class="sched">
-          <div class="field"><label for="start">Start date</label><input class="input" type="date" id="start" value="${esc(r.start || "")}" /></div>
-          <div class="field"><label for="target">Target completion</label><div class="tt">
-            <input class="input" type="date" id="target" aria-label="Target date" value="${esc(r.target || "")}" />
-            <input class="input" type="time" id="targetTime" aria-label="Target time" value="${esc(r.targetTime || "")}" /></div></div>
-          <div class="field"><label for="assignee">Assigned to (internal)</label>
-            <div class="input-wrap sel"><select class="input" id="assignee">${staffOpts}</select>${icon("chevron-down", "chev")}</div></div>
-        </div>
+      <div class="blk"><h3>Schedule <span>(set automatically)</span></h3>
+        <dl class="sched">
+          <div><dt>Start date</dt><dd>${esc(S.dateShort(r.received))}<small>Day Staff recorded the request</small></dd></div>
+          <div><dt>Target completion</dt><dd>${esc(S.when(r.deadline))}<small>Deadline set by Staff</small></dd></div>
+        </dl>
       </div>
 
       <div class="blk"><h3>Status <span>(updated by Manager)</span></h3>
@@ -113,115 +153,147 @@
       <label class="check"><input type="checkbox" id="notify"${r.notify ? " checked" : ""} /><span>Notify the requesting office when the status changes</span></label>
 
       <div class="btn-row">
-        <button type="button" class="btn btn-outline" id="moreInfo">Request more information</button>
-        <button type="button" class="btn btn-outline" id="saveSched">Save schedule</button>
-        ${ongoing ? '<button type="button" class="btn btn-primary" id="release">Release data</button>'
+        <button type="button" class="btn btn-outline" id="archiveBtn">${icon("archive-box")}Archive</button>
+        <button type="button" class="btn btn-outline" id="saveSched">Save changes</button>
+        ${ongoing ? `<button type="button" class="btn btn-outline" id="backPending">${icon("arrow-left")}Back to Pending</button>
+                    <button type="button" class="btn btn-primary" id="release">Release data</button>`
                   : '<button type="button" class="btn btn-primary" id="goOn">Mark On-going</button>'}
       </div>`;
     paintLeft(r);
+    loadAttachments(r.ref);
 
     $("detail").querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => {
       mode = b.dataset.mode;
       $("detail").querySelectorAll("[data-mode]").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
       paintLeft(r);
     }));
-    $("saveSched").onclick = () => save("Updated schedule", "Schedule saved.");
-    $("moreInfo").onclick = () => askMore(r);
+    const boxes = () => [...document.querySelectorAll("[data-check]")];
+    const syncAll = () => {
+      if (!ongoing) checkState[r.ref] = boxes().map((c) => c.checked);
+      if (!$("checkAll")) return;
+      const all = boxes().every((c) => c.checked);
+      $("checkAll").setAttribute("aria-pressed", all);
+      $("checkAll").querySelector("span").textContent = all ? "Uncheck all" : "Check all";
+    };
+    boxes().forEach((c) => c.addEventListener("change", syncAll));
+    if ($("checkAll")) $("checkAll").onclick = () => { const to = !boxes().every((c) => c.checked); boxes().forEach((c) => (c.checked = to)); syncAll(); };
+    syncAll();
+    $("saveSched").onclick = () => save("Updated schedule", "Changes saved.");
+    $("archiveBtn").onclick = () => setArchived(r.ref, true);
     if ($("goOn")) $("goOn").onclick = markOngoing;
+    if ($("backPending")) $("backPending").onclick = backToPending;
     if ($("release")) $("release").onclick = goRelease;
   }
 
+  function renderArchivedDetail(r) {
+    $("detail").innerHTML = `
+      <div class="d-head"><h2>${esc(r.ref)}</h2><div class="d-badges">${S.statusPill(r.status)}</div></div>
+      <p class="d-sub">${esc(r.office)} · ${esc(S.typeLabel(r.type))} · Received ${esc(S.dateShort(r.received))}</p>
+      ${r.desc ? `<p class="d-desc">${esc(r.desc)}</p>` : ""}
+      <p class="hint">Archived on ${esc(S.when(r.archived))}. It stays in the system and on the public board as usual; only your review queue is tidier.</p>
+      <div class="btn-row">
+        ${r.status === "Complete" ? `<a class="btn btn-outline" href="${route("released")}?ref=${encodeURIComponent(r.ref)}">View release</a>` : ""}
+        <button type="button" class="btn btn-primary" id="restoreBtn">${icon("arrow-path")}Restore to queue</button>
+      </div>`;
+    $("restoreBtn").onclick = () => setArchived(r.ref, false);
+  }
+
+  async function setArchived(ref, on) {
+    const r = allReqs().find((x) => x.ref === ref);
+    if (on) {
+      const ok = await confirm({
+        title: `Archive ${ref}?`,
+        message: `It is ${r ? r.status : "open"}. Archiving removes it from your review queue and from the Staff member's active list too (they will see it as archived). The request itself and the public board are not changed, and either of you can restore it any time.`,
+        confirmText: "Archive", tone: "warn", iconName: "archive-box",
+      });
+      if (!ok) return;
+    }
+    const out = await S.archive(ref, on);
+    if (!out.ok) return toast("error", on ? "Couldn't archive" : "Couldn't restore", out.error);
+    sel = null;
+    if (!on) view = "active";
+    render();
+    toast("success", on ? "Archived" : "Restored", on ? `${ref} moved to the Archived tab.` : `${ref} is back in your review queue.`);
+  }
+
   // ---------------- actions ----------------
+  // ref -> [true/false x 4]. Also kept in this tab's session storage, so even a reload does not clear the ticks.
+  const checkState = (() => {
+    let o = {};
+    try { o = JSON.parse(sessionStorage.getItem("reqsched.checks") || "{}") || {}; } catch (e) { o = {}; }
+    return new Proxy(o, {
+      set(t, k, v) { t[k] = v; try { sessionStorage.setItem("reqsched.checks", JSON.stringify(t)); } catch (e) { /* ignore */ } return true; },
+      deleteProperty(t, k) { delete t[k]; try { sessionStorage.setItem("reqsched.checks", JSON.stringify(t)); } catch (e) { /* ignore */ } return true; },
+    });
+  })();
   const collect = () => ({
     checks: [...document.querySelectorAll("[data-check]")].map((c) => c.checked),
-    start: $("start").value, target: $("target").value, targetTime: $("targetTime").value,
-    assignee: $("assignee").value, message: $("msg").value.trim(), notify: $("notify").checked,
+    message: $("msg").value.trim(), notify: $("notify").checked,
     priorityMode: mode,
   });
-  function problem(v) {
-    if (!v.start || !v.target) return "Set the start date and the target completion.";
-    if (v.target < v.start) return "Target completion can't be before the start date.";
-    return "";
-  }
-  function write(v, fn) {
-    const data = S.load(), r = data.requests.find((x) => x.ref === sel);
+  function write(v, fn, ref) {
+    ref = ref || sel;
+    const data = S.load(), r = data.requests.find((x) => x.ref === ref);
     const modeChanged = (r.priorityMode || "auto") !== v.priorityMode;
     Object.assign(r, v);
     if (!r.timeline) r.timeline = [];
-    if (modeChanged) S.log(data, "Manager", ROLE, "Priority set to " + S.level(r), sel);
+    if (modeChanged) S.log(data, "Manager", ROLE, "Priority set to " + S.level(r), ref);
     fn(data, r);
     S.save(data);
     return r;
   }
-  function save(action, okText) {
-    const v = collect(), err = problem(v);
-    if (err) return toast("error", "Can't save yet", err);
-    write(v, (d) => S.log(d, "Manager", ROLE, action, sel));
+  const enc = encodeURIComponent;
+  async function save(action, okText) {
+    const v = collect(), ref = sel;
+    const out = await S.remote("POST", `/api/requests/${enc(ref)}/review`, v, "The schedule couldn't be saved.");
+    if (!out.ok) return toast("error", "Couldn't save the schedule", out.error);
+    write(v, (d) => S.log(d, "Manager", ROLE, action, ref), ref);
     render();
     toast("success", okText);
   }
-  function markOngoing() {
-    const v = collect(), err = problem(v);
-    if (err) return toast("error", "Can't continue yet", err);
+  // Clicked On-going by mistake: put the request back to Pending (not possible once it is released)
+  async function backToPending() {
+    const ref = sel;
+    const ok = await confirm({
+      title: `Move ${ref} back to Pending?`,
+      message: "Use this if On-going was clicked by mistake. The review checklist starts again and the public board shows it as Pending.",
+      confirmText: "Back to Pending", tone: "warn", iconName: "arrow-left",
+    });
+    if (!ok) return;
+    const out = await S.remote("POST", `/api/requests/${enc(ref)}/pending`, undefined, "The status couldn't be changed back.");
+    if (!out.ok) return toast("error", "Couldn't move it back", out.error);
+    const now = Date.now();
+    write({}, (d, r) => {
+      r.status = "Pending";
+      r.timeline.push({ t: now, text: "Moved back to Pending by Manager" });
+      S.log(d, "Manager", ROLE, "Status set back to Pending", ref);
+    }, ref);
+    delete checkState[ref];
+    render();
+    toast("success", "Moved back to Pending", `${ref} is Pending again.`);
+  }
+  async function markOngoing() {
+    const v = collect(), ref = sel;
     if (!v.checks.every(Boolean)) return toast("warning", "Finish the review checklist", "Tick every item before marking it On-going.");
+    const out = await S.remote("POST", `/api/requests/${enc(ref)}/ongoing`, v, "The status couldn't be updated.");
+    if (!out.ok) return toast("error", "Couldn't set On-going", out.error);
     const now = Date.now();
     write(v, (d, r) => {
       r.status = "On-going";
       r.timeline.push({ t: now, text: "Reviewed and scheduled by Manager" }, { t: now + 1, text: "Status set to On-going" });
-      S.log(d, "Manager", ROLE, "Status set to On-going", sel);
-    });
+      S.log(d, "Manager", ROLE, "Status set to On-going", ref);
+    }, ref);
+    delete checkState[ref];
     render();
     toast("success", "Status updated to On-going", v.notify ? "The requesting office was notified." : "");
   }
-  function goRelease() {
-    const v = collect(), err = problem(v);
-    if (err) return toast("error", "Can't release yet", err);
+  async function goRelease() {
+    const v = collect(), ref = sel;
     if (!v.checks.every(Boolean)) return toast("warning", "Finish the review checklist", "Tick every item before releasing the data.");
-    write(v, (d) => S.log(d, "Manager", ROLE, "Updated schedule", sel));
-    location.href = route("release") + "?ref=" + encodeURIComponent(sel);
-  }
-
-  let dlg;
-  function askMore(r) {
-    if (!dlg) {
-      dlg = document.createElement("dialog");
-      dlg.className = "dlg dlg-more";
-      dlg.setAttribute("aria-label", "Request more information");
-      document.body.appendChild(dlg);
-      dlg.addEventListener("close", REQ.lockScroll);
-    }
-    dlg.innerHTML = `
-      <form novalidate>
-        <div class="dlg-head">
-          <div><h3>Request more information</h3><p class="dlg-sub">${esc(r.ref)} · ${esc(r.office)}</p></div>
-          <button type="button" class="dlg-x" data-close aria-label="Close">${icon("x-mark")}</button>
-        </div>
-        <div class="dlg-body">
-          <div class="field"><label for="miText">What do you need from the requesting office?</label>
-            <textarea class="input" id="miText" maxlength="500"></textarea>
-            <span class="field-error" id="miErr" hidden>Write what you need first.</span></div>
-        </div>
-        <div class="dlg-foot">
-          <button type="button" class="btn btn-outline" data-close>Cancel</button>
-          <button type="submit" class="btn btn-primary">Send request</button>
-        </div>
-      </form>`;
-    dlg.onclick = (e) => { if (e.target === dlg || e.target.closest("[data-close]")) closeDialog(dlg); };
-    dlg.querySelector("form").onsubmit = (e) => {
-      e.preventDefault();
-      const text = $("miText").value.trim();
-      $("miErr").hidden = !!text;
-      $("miText").classList.toggle("invalid", !text);
-      if (!text) return;
-      const data = S.load(), x = data.requests.find((q) => q.ref === r.ref);
-      (x.timeline = x.timeline || []).push({ t: Date.now(), text: "More information requested from the requesting office" });
-      S.log(data, "Manager", ROLE, "Requested more information", r.ref);
-      S.save(data);
-      closeDialog(dlg);
-      toast("success", "Request sent", "The requesting office was asked for more information.");
-    };
-    openDialog(dlg);
-    $("miText").focus();
+    const out = await S.remote("POST", `/api/requests/${enc(ref)}/review`, v, "The schedule couldn't be saved.");
+    if (!out.ok) return toast("error", "Couldn't continue", out.error);
+    write(v, (d) => S.log(d, "Manager", ROLE, "Updated schedule", ref), ref);
+    location.href = route("release") + "?ref=" + enc(ref);
   }
 
   // ---------------- start ----------------
@@ -233,7 +305,19 @@
     history.replaceState(null, "", "?ref=" + encodeURIComponent(sel));
     render();
   });
-  setInterval(() => { renderQueue(); const r = current(); if (r) paintLeft(r); }, 30000);
-  $("content").setAttribute("aria-busy", "false");
-  render();
+  document.querySelector(".tabs").addEventListener("click", (e) => {
+    const t = e.target.closest("[data-view]");
+    if (!t || t.dataset.view === view) return;
+    view = t.dataset.view; sel = null;
+    history.replaceState(null, "", location.pathname);
+    render();
+  });
+  // pick up changes made by Staff (a request they archived or restored) without wiping what is being edited
+  S.watch(() => { const before = sel; renderQueue(); if (sel !== before) renderDetail(); }, 15000);
+  setInterval(() => { renderQueue(); const r = current(); if (r && view === "active") paintLeft(r); }, 30000);
+  // load what is in the database first, so the queue is the same on every computer
+  S.sync().then(() => {
+    $("content").setAttribute("aria-busy", "false");
+    render();
+  });
 })();

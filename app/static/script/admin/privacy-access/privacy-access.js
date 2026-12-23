@@ -41,11 +41,14 @@
     { key: "deleteAttach",  label: "Delete attachments 90 days after completion" },
   ];
 
-  // TODO: load the saved values from your backend instead of these defaults.
+  // The settings live in the database (GET/PUT /api/privacy-settings).
   // Note: the 10-minute idle sign-out in layout.js does not read this switch yet.
+  const COLUMN = { publicOffice: "public_office_only", hideContacts: "hide_contacts", restrictSens: "restrict_sensitive",
+    attachAdmin2: "attachments_manager_only", verifyCode: "verify_code_on_signin", autoSignOut: "auto_signout" };
   let saved = { dpo: "" };
   SETTINGS.forEach((s) => (saved[s.key] = true));
   let state = { ...saved };
+  let people = [];
 
   const switchesEl = $("switches");
   switchesEl.innerHTML = SETTINGS.map(
@@ -59,10 +62,23 @@
 
   // Data Protection Officer: choose from the active staff
   const dpoEl = $("dpo");
-  REQSample.accounts()
-    .filter((a) => a.active)
-    .forEach((a) => dpoEl.insertAdjacentHTML("beforeend", `<option value="${esc(a.id)}">${esc(fullName(a))} (${esc(a.id)})</option>`));
-  dpoEl.value = state.dpo;
+  function paintSwitches() {
+    switchesEl.querySelectorAll(".switch").forEach((sw) => sw.setAttribute("aria-checked", String(!!state[sw.dataset.key])));
+    dpoEl.value = state.dpo;
+  }
+  async function load() {
+    const res = await REQ.api("GET", "/api/privacy-settings");
+    if (!res.ok) return toast("error", "Couldn't load the settings", (res.data && res.data.error) || "Please refresh the page.");
+    const c = res.data.settings || {};
+    people = res.data.staff || [];
+    dpoEl.innerHTML = '<option value="">Select a person</option>' + people.map((u) =>
+      `<option value="${esc(u.id)}">${esc(fullName({ first: u.first_name, last: u.last_name, middle: u.middle_initial, suffix: u.suffix }))} (${esc(u.employee_id)})</option>`).join("");
+    SETTINGS.forEach((x) => { state[x.key] = COLUMN[x.key] ? !!Number(c[COLUMN[x.key]]) : Number(c.delete_attachments_days) > 0; });
+    state.dpo = c.dpo_user_id ? String(c.dpo_user_id) : "";
+    saved = { ...state };
+    paintSwitches();
+    refresh();
+  }
 
   const saveBtn = $("save");
   const hint = $("saveHint");
@@ -117,12 +133,19 @@
 
     saveBtn.disabled = true;
     saveBtn.textContent = "Saving...";
-    await wait(600); // TODO: replace with the real request, and write an audit log entry
-    saved = { ...state };
+    const body = { dpo_user_id: Number(state.dpo), delete_attachments_days: state.deleteAttach ? 90 : 0 };
+    Object.entries(COLUMN).forEach(([k, col]) => { body[col] = state[k] ? 1 : 0; });
+    const res = await REQ.api("PUT", "/api/privacy-settings", body);
     saveBtn.textContent = "Save privacy settings";
+    if (!res.ok) {
+      refresh();
+      return toast("error", "Couldn't save", (res.data && res.data.error) || "Please try again.");
+    }
+    saved = { ...state };
     refresh();
     toast("success", "Privacy settings saved", "The change was recorded in the audit log.");
   });
 
   refresh();
+  load();
 })();

@@ -12,22 +12,24 @@
   const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
   const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-  const DEFAULT_AVATAR = `
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <rect width="24" height="24" fill="#1d4a9a"/>
-      <circle cx="12" cy="9.4" r="3.7" fill="#fff"/>
-      <path d="M4.6 21.2a7.4 7.4 0 0 1 14.8 0Z" fill="#fff"/>
-    </svg>`;
+  // No photo yet: show a colored circle with the first letter of the
+  // person's name, the way Google does, instead of a generic silhouette.
+  const DEFAULT_AVATAR = () => REQ.avatarFallback(REQ.getUser());
 
-  // TODO: saving here only updates this browser (see REQ.setUser in layout.js).
-  // Send these changes to your backend too:
-  //   updateProfile({ first, last, middle, suffix }), uploadAvatar(dataUrl),
-  //   changePassword({ current, next })
+  // Saving goes to the database: PUT /api/profile, POST /api/profile/password,
+  // POST + DELETE /api/profile/avatar. REQ.setUser() only updates the top bar.
+  const problem = (r, fallback) => (r.data && r.data.error) || fallback;
+  const dataUrlToBlob = (url) => {
+    const [head, b64] = url.split(",");
+    const bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: head.match(/:(.*?);/)[1] });
+  };
 
   // ---------------- what is on the page ----------------
   function renderAvatar() {
     const u = REQ.getUser();
-    $("avatar").innerHTML = u.avatar ? `<img alt="Your profile picture" src="${u.avatar}" />` : DEFAULT_AVATAR;
+    $("avatar").innerHTML = u.avatar ? `<img alt="Your profile picture" src="${u.avatar}" />` : DEFAULT_AVATAR();
   }
 
   function renderWelcome() {
@@ -128,11 +130,19 @@
     const btn = $("infoSave");
     btn.disabled = true;
     btn.textContent = "Saving...";
-    await wait(500); // TODO: replace with the real request
-
-    REQ.setUser(v);
+    const r = await REQ.api("PUT", "/api/profile", { first_name: v.first, last_name: v.last, middle_initial: v.middle, suffix: v.suffix });
     btn.disabled = false;
     btn.textContent = "Save changes";
+    if (!r.ok) {
+      const e = (r.data && r.data.errors) || {};
+      const map = { first_name: "first", last_name: "last" };
+      const shown = Object.keys(e).filter((k) => map[k]);
+      shown.forEach((k) => F.setError(info[map[k]], e[k]));
+      toast("error", shown.length ? "Please check the form" : "Could not save", shown.length ? "The server did not accept some fields." : problem(r, "Please try again."));
+      return;
+    }
+
+    await REQ.refreshUser(true); // show exactly what the database now holds
     fillInfo();
     renderWelcome();
     setEditing(false);
@@ -206,13 +216,19 @@
     const btn = $("pwSave");
     btn.disabled = true;
     btn.textContent = "Updating...";
-    await wait(600);
-    // TODO: send { current, next } to your backend. It must check the current
-    // password and that the new one is not among the last 5 used. If it says no,
-    // show it with: F.setError(pw.current, "That isn't your current password.")
+    const r = await REQ.api("POST", "/api/profile/password", { current: pw.current.value, next: pw.next.value });
     btn.disabled = false;
     btn.textContent = "Update password";
+    if (!r.ok) {
+      const e = (r.data && r.data.errors) || {};
+      const shown = ["current", "next"].filter((k) => e[k]);
+      shown.forEach((k) => F.setError(pw[k], e[k]));
+      if (shown.length) pw[shown[0]].focus();
+      toast("error", shown.length ? "Password not changed" : "Could not update the password", shown.length ? e[shown[0]] : problem(r, "Please try again."));
+      return;
+    }
 
+    try { sessionStorage.removeItem("reqsched.mustchange"); } catch (e) { /* ignore */ }
     closePwForm();
     toast("success", "Password updated", "Use your new password the next time you sign in.");
   });
@@ -227,7 +243,10 @@
       <button type="button" class="dlg-x" data-close aria-label="Close">${icon("x-mark")}</button>
     </div>
     <div class="av-body">
-      <div class="av-preview" id="avPreview"></div>
+      <div class="av-wrap">
+        <div class="av-preview" id="avPreview"></div>
+        <button type="button" class="avatar-btn" data-choose aria-label="Change profile picture">${icon("camera")}</button>
+      </div>
       <div class="av-actions">
         <button type="button" class="btn btn-outline btn-sm" data-choose>${icon("arrow-up-tray")}Choose photo</button>
         <button type="button" class="btn btn-danger-outline btn-sm" data-remove>${icon("trash")}Remove photo</button>
@@ -250,7 +269,7 @@
   let pending = ""; // a newly chosen photo (as a data URL), not saved yet
 
   function showPreview(src) {
-    preview.innerHTML = src ? `<img alt="Preview of your profile picture" src="${src}" />` : DEFAULT_AVATAR;
+    preview.innerHTML = src ? `<img alt="Preview of your profile picture" src="${src}" />` : DEFAULT_AVATAR();
   }
 
   function openAvatar() {
@@ -313,9 +332,15 @@
     if (e.target.closest("[data-save]") && pending) {
       saveBtn.disabled = true;
       saveBtn.textContent = "Saving...";
-      await wait(400); // TODO: replace with the real upload
-      REQ.setUser({ avatar: pending });
+      const fd = new FormData();
+      fd.append("photo", dataUrlToBlob(pending), "photo.jpg");
+      const r = await REQ.api("POST", "/api/profile/avatar", fd);
       saveBtn.textContent = "Save photo";
+      if (!r.ok) {
+        saveBtn.disabled = false;
+        return toast("error", "Photo not saved", problem(r, "Please try again."));
+      }
+      await REQ.refreshUser(true);
       REQ.closeDialog(dlg);
       renderAvatar();
       toast("success", "Profile picture updated", "Your new photo is now shown across REQSched.");
@@ -330,7 +355,9 @@
         iconName: "trash",
       });
       if (!ok) return;
-      REQ.setUser({ avatar: "" });
+      const r = await REQ.api("DELETE", "/api/profile/avatar");
+      if (!r.ok) return toast("error", "Photo not removed", problem(r, "Please try again."));
+      await REQ.refreshUser(true);
       REQ.closeDialog(dlg);
       renderAvatar();
       toast("success", "Profile picture removed", "The default picture is shown again.");
@@ -339,8 +366,16 @@
   dlg.addEventListener("close", REQ.lockScroll);
 
   // ---------------- start ----------------
-  renderAvatar();
-  renderWelcome();
-  renderDetails();
-  fillInfo();
+  function renderAll() { renderAvatar(); renderWelcome(); renderDetails(); if (!editing) fillInfo(); }
+  // came here because the password must be changed first (built-in or admin-issued password)
+  try {
+    if (sessionStorage.getItem("reqsched.mustchange")) {
+      setTimeout(() => {
+        toast("warning", "Please change your password", "You are using a temporary password. Choose your own below before you continue.");
+        $("pwStart").click();
+      }, 400);
+    }
+  } catch (e) { /* ignore */ }
+  renderAll();                                // what this browser already knows
+  REQ.refreshUser().then(renderAll);          // then the real values from the database
 })();

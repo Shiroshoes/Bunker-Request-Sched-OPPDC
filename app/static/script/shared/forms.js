@@ -14,6 +14,10 @@
   };
   const NAME_OK = /^\p{L}[\p{L} .'-]*$/u;
   const EMAIL_OK = /^[A-Za-z0-9._-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
+  // Account Management only accepts @gmail.com — a plain typo in the domain
+  // (gnail.com, gmial.com, etc.) is rejected instead of silently saved.
+  // Local part matches what CLEAN.email lets through as the person types.
+  const GMAIL_OK = /^[A-Za-z0-9._-]+@gmail\.com$/i;
 
   // Wire a text input to one of the CLEAN rules above.
   function bindClean(input, kind, onChange) {
@@ -73,11 +77,15 @@
       ],
     },
     // Staff changing their own password (profile page)
+    // Same requirements as Account Management, so a password good enough
+    // for one is good enough for the other.
     profile: {
-      min: 12, max: 16,
+      min: 8, max: 16,
       rules: [
-        { key: "len", test: (p) => p.length >= 12 && p.length <= 16 },
-        { key: "mix", test: (p) => /[a-z]/.test(p) && /[A-Z]/.test(p) && /\d/.test(p) && /[^A-Za-z0-9]/.test(p) },
+        { key: "len", test: (p) => p.length >= 8 && p.length <= 16 },
+        { key: "upper", test: (p) => /[A-Z]/.test(p) },
+        { key: "number", test: (p) => /\d/.test(p) },
+        { key: "special", test: (p) => /[^A-Za-z0-9]/.test(p) },
       ],
     },
   };
@@ -131,7 +139,7 @@
     `<button type="button" class="eye" aria-label="${label}">${REQ.icon("eye-slash-solid")}</button>`;
 
   window.REQForms = {
-    CLEAN, NAME_OK, EMAIL_OK, RULES,
+    CLEAN, NAME_OK, EMAIL_OK, GMAIL_OK, RULES,
     bindClean, setError, clearError, clearAllErrors,
     updateChecklist, eyeToggle, resetEye, eyeButton, generatePassword,
   };

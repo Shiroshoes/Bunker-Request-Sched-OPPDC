@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="../../../static/css/shared/privacy.css" />
   <link rel="stylesheet" href="../../../static/css/shared/layout.css" />
   <link rel="stylesheet" href="../../../static/css/shared/workflow.css" />
+  <link rel="stylesheet" href="../../../static/css/shared/file-viewer.css" />
+  <link rel="stylesheet" href="../../../static/css/shared/request-form.css" />
   <link rel="stylesheet" href="../../../static/css/staff/submissions/submissions.css" />
 </head>
 <body data-page="submissions" data-role="staff">
@@ -28,6 +30,11 @@
 
       <main class="content" id="content" aria-busy="true">
 
+        <div class="tabs" role="tablist" aria-label="Submissions list">
+          <button type="button" class="tab" role="tab" data-tab="active" aria-selected="true">Active <span class="tab-count" id="countActive">0</span></button>
+          <button type="button" class="tab" role="tab" data-tab="archived" aria-selected="false">Archived <span class="tab-count" id="countArchived">0</span></button>
+        </div>
+
         <section class="stat-cards" id="stats" aria-label="Submissions by status"></section>
 
         <div class="filters">
@@ -42,6 +49,23 @@
               <option>Pending</option>
               <option>On-going</option>
               <option>Complete</option>
+            </select>
+            <svg class="icon"><use href="#i-chevron-down"/></svg>
+          </label>
+          <label class="select">
+            <select id="typeFilter" aria-label="Filter by type">
+              <option value="">All types</option>
+              <option value="dataset">Dataset</option>
+              <option value="other">Other data transaction</option>
+            </select>
+            <svg class="icon"><use href="#i-chevron-down"/></svg>
+          </label>
+          <label class="select">
+            <select id="periodFilter" aria-label="Filter by date recorded">
+              <option value="">Any date recorded</option>
+              <option value="7">Last 7 days</option>
+              <option value="30">Last 30 days</option>
+              <option value="90">Last 90 days</option>
             </select>
             <svg class="icon"><use href="#i-chevron-down"/></svg>
           </label>
@@ -62,16 +86,7 @@
         <div class="table-card">
           <div class="table-scroll">
             <table>
-              <thead>
-                <tr>
-                  <th>Reference no.</th>
-                  <th>Requesting office</th>
-                  <th>Type</th>
-                  <th>Status</th>
-                  <th>Date recorded</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
+              <thead><tr id="head"></tr></thead>
               <tbody id="rows"></tbody>
             </table>
           </div>
@@ -82,9 +97,11 @@
     </div>
   </div>
 
-  <script src="../../../static/script/shared/privacy.js"></script>
   <script src="../../../static/script/shared/layout.js"></script>
+  <script src="../../../static/script/shared/sound.js"></script>
   <script src="../../../static/script/shared/request-store.js"></script>
+  <script src="../../../static/script/shared/file-viewer.js"></script>
+  <script src="../../../static/script/shared/attach-picker.js"></script>
   <script src="../../../static/script/staff/submissions/submissions.js"></script>
 </body>
 </html>

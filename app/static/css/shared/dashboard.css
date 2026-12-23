@@ -21,9 +21,9 @@
 .stat:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .stat[aria-pressed="true"] { border-color: var(--c); box-shadow: 0 0 0 1px var(--c); }
 .stat-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.stat-top small { font-size: 11px; color: var(--muted); }
+.stat-top small { font-size: 12px; color: var(--muted); }
 .stat strong { margin-top: 12px; font-size: 26px; font-weight: 700; line-height: 1; }
-.stat span.unit { margin-top: 10px; font-size: 11px; color: var(--muted); }
+.stat span.unit { margin-top: 10px; font-size: 12px; color: var(--muted); }
 
 .stat.urgent { --c: var(--urgent); }
 .stat.high   { --c: var(--high); }
@@ -51,7 +51,7 @@ tr.low    { --c: var(--low); }
 
 td.ref { font-weight: 700; white-space: nowrap; }
 td.deadline { white-space: nowrap; }
-.remain { display: block; margin-top: 2px; font-size: 10.5px; color: var(--muted); }
+.remain { display: block; margin-top: 2px; font-size: 11.5px; color: var(--muted); }
 .remain.overdue { color: var(--urgent-text); font-weight: 500; }
 
 /* ---------- skeleton ---------- */
@@ -73,3 +73,31 @@ td .sk.w6 { width: 100px; }
 @media (max-width: 520px) {
   .stats { grid-template-columns: 1fr; }
 }
+
+/* ---------- status cards: Pending / On-going / Completed (released by Download, Email, On hand) ---------- */
+.status-strip { display: grid; grid-template-columns: 1fr 1fr 1.6fr; gap: 14px; margin-bottom: 14px; }
+.sstat {
+  display: flex; flex-direction: column; align-items: flex-start; min-height: 105px; padding: 16px 18px 14px;
+  font: inherit; text-align: left; color: var(--navy); cursor: pointer;
+  background: #fff; border: 1px solid var(--line); border-radius: 12px; transition: border-color .15s, box-shadow .15s;
+}
+.sstat:hover { border-color: #c3cde2; }
+.sstat:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.sstat[aria-pressed="true"] { border-color: var(--navy); box-shadow: 0 0 0 1px var(--navy); }
+.sstat strong { margin-top: 12px; font-size: 26px; font-weight: 700; line-height: 1; }
+.sstat .unit { margin-top: 8px; font-size: 12px; color: var(--muted); }
+.sstat.skeleton { cursor: default; }
+.pill.complete { background: var(--low-bg); color: var(--low-text); }
+.via { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.via-chip {
+  display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 11px; font-size: 13px; font-weight: 600;
+  color: var(--navy); background: #f1f5fc; border: 1px solid var(--line); border-radius: 999px;
+}
+.via-chip b { font-size: 15px; font-weight: 700; }
+.via-chip:hover { background: #e4ecfb; border-color: #aebbd6; }
+.via-tag { display: inline-block; padding: 3px 10px; font-size: 13px; font-weight: 600; border-radius: 999px; background: #eef2f9; color: var(--navy); }
+.via-tag.link { background: #dfe8fb; color: #1d4fd1; }
+.via-tag.email { background: #f3e5fb; color: #7a2aa6; }
+.via-tag.hand { background: #fdf0c4; color: #8a6100; }
+@media (max-width: 900px) { .status-strip { grid-template-columns: 1fr 1fr; } .status-strip .sstat.complete { grid-column: 1 / -1; } }
+@media (max-width: 560px) { .status-strip { grid-template-columns: 1fr; } }

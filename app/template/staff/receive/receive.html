@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="../../../static/css/shared/privacy.css" />
   <link rel="stylesheet" href="../../../static/css/shared/layout.css" />
   <link rel="stylesheet" href="../../../static/css/shared/workflow.css" />
+  <link rel="stylesheet" href="../../../static/css/shared/request-form.css" />
   <link rel="stylesheet" href="../../../static/css/staff/receive/receive.css" />
 </head>
 <body data-page="receive" data-role="staff">
@@ -69,6 +70,12 @@
             </div>
           </div>
 
+          <div class="field">
+            <span class="label" id="filesLabel">Formal request / supporting documents *</span>
+            <p class="field-hint">Attach the signed letter or request form from the requesting office, so the PPDO can validate that this is a formal request.</p>
+            <div id="attachMount"></div>
+          </div>
+
           <label class="check">
             <input type="checkbox" id="sensitive" />
             <span>This request involves personal or sensitive data. The Manager will check it under RA 10173 before anything is released.</span>
@@ -84,9 +91,10 @@
     </div>
   </div>
 
-  <script src="../../../static/script/shared/privacy.js"></script>
   <script src="../../../static/script/shared/layout.js"></script>
+  <script src="../../../static/script/shared/sound.js"></script>
   <script src="../../../static/script/shared/request-store.js"></script>
+  <script src="../../../static/script/shared/attach-picker.js"></script>
   <script src="../../../static/script/staff/receive/receive.js"></script>
 </body>
 </html>

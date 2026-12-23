@@ -21,14 +21,21 @@
       <header class="topbar">
         <div>
           <h1>Request Monitoring Board</h1>
-          <p>Pending and on-going requests, sorted so the nearest deadline is first. Remaining time updates automatically.</p>
+          <p>Pending, on-going and completed requests. Open ones are sorted so the nearest deadline is first. Remaining time updates automatically.</p>
         </div>
         <a data-user-chip></a>
       </header>
 
       <main class="content" id="content" aria-busy="true">
 
-        <section class="stats" id="stats" aria-label="Requests by priority"></section>
+        <div class="tabs" role="tablist" aria-label="Requests list">
+          <button type="button" class="tab" role="tab" data-view="active" aria-selected="true">Active <span class="tab-count" id="countActive">0</span></button>
+          <button type="button" class="tab" role="tab" data-view="archived" aria-selected="false">Archived <span class="tab-count" id="countArchived">0</span></button>
+        </div>
+
+        <section class="status-strip" id="statusStrip" aria-label="Requests by status"></section>
+
+        <section class="stats" id="stats" aria-label="Open requests by priority"></section>
 
         <div class="filters">
           <label class="search">
@@ -46,6 +53,24 @@
             <svg class="icon"><use href="#i-chevron-down"/></svg>
           </label>
           <label class="select">
+            <select id="statusFilter" aria-label="Filter by status">
+              <option value="">Pending + On-going</option>
+              <option value="Pending">Pending</option>
+              <option value="On-going">On-going</option>
+              <option value="Complete">Completed (released)</option>
+            </select>
+            <svg class="icon"><use href="#i-chevron-down"/></svg>
+          </label>
+          <label class="select" id="viaWrap" hidden>
+            <select id="viaFilter" aria-label="Filter by how it was released">
+              <option value="">All release methods</option>
+              <option value="link">Download</option>
+              <option value="email">Email</option>
+              <option value="hand">On hand</option>
+            </select>
+            <svg class="icon"><use href="#i-chevron-down"/></svg>
+          </label>
+          <label class="select" id="priorityWrap">
             <select id="priorityFilter" aria-label="Filter by priority">
               <option value="">All priorities</option>
               <option value="urgent">Urgent</option>
@@ -69,16 +94,7 @@
         <div class="table-card">
           <div class="table-scroll">
             <table>
-              <thead>
-                <tr>
-                  <th>Priority</th>
-                  <th>Reference No.</th>
-                  <th>Requesting Office</th>
-                  <th>Request Type</th>
-                  <th>Status</th>
-                  <th>Deadline</th>
-                </tr>
-              </thead>
+              <thead><tr id="head"></tr></thead>
               <tbody id="rows"></tbody>
             </table>
           </div>
@@ -88,8 +104,8 @@
     </div>
   </div>
 
-  <script src="../../../static/script/shared/privacy.js"></script>
   <script src="../../../static/script/shared/layout.js"></script>
+  <script src="../../../static/script/shared/sound.js"></script>
   <script src="../../../static/script/shared/request-store.js"></script>
   <script src="../../../static/script/shared/priority-alert.js"></script>
   <script src="../../../static/script/shared/dashboard.js"></script>

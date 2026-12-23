@@ -1,10 +1,10 @@
 // REQSched login page
 
 // ---- Branding: change these to use your own logo/name ----
-// Put your logo path in LOGO_SRC (e.g. "../../static/img/logo.png").
+// Save your logo as static/img/logo.png (or change LOGO_SRC).
 // If it's empty or fails to load, the letter below is shown instead.
 const BRAND = {
-  LOGO_SRC: "",
+  LOGO_SRC: "../../static/img/logo.png", // drop your PNG at static/img/logo.png
   LOGO_FALLBACK: "O",
   NAME: "REQSched",
   SUBTITLE: "OPPDC Bataan",
@@ -23,39 +23,25 @@ const SETTINGS = {
 };
 
 
-// ---- Sample accounts (TODO: delete once the real login API exists) ----
-// The server should check the password and answer with the person's role.
-// For now any password works for these accounts; the role decides the page.
-const OFFICE = "Office of the Provincial Planning and Development Coordinator";
-const DEMO_ACCOUNTS = [
-  { email: "juan.delacruz@gmail.com", employeeId: "OPPDC-0105", first: "Juan",  middle: "D", last: "Dela Cruz", role: "admin" },
-  { email: "staff.a@gmail.com",       employeeId: "OPPDC-0101", first: "Staff", middle: "",  last: "Member A",  role: "staff" },
-  { email: "staff.b@gmail.com",       employeeId: "OPPDC-0102", first: "Staff", middle: "",  last: "Member B",  role: "staff" },
-  { email: "staff.f@gmail.com",       employeeId: "OPPDC-0106", first: "Staff", middle: "",  last: "Member F",  role: "staff" },
-  { email: "staff.c@gmail.com",       employeeId: "OPPDC-0103", first: "Staff", middle: "",  last: "Member C",  role: "manager" },
-  { email: "staff.d@gmail.com",       employeeId: "OPPDC-0104", first: "Staff", middle: "",  last: "Member D",  role: "manager" },
-  { email: "staff.g@gmail.com",       employeeId: "OPPDC-0107", first: "Staff", middle: "",  last: "Member G",  role: "manager", active: false },
-];
-
 // Remember who signed in, so the other pages know the role.
+// The user comes from the database (GET /api/profile); nothing is kept from a
+// previous visit, so edits made elsewhere always show up.
 // Pages read this in shared/layout.js (REQ.getSession / REQ.getUser).
-function startSession(acc) {
-  const now = new Date();
-  const time = now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+const whenFmt = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
+const dayFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
+function startSession(u) {
   try {
-    let saved = {};
-    try { saved = JSON.parse(localStorage.getItem("reqsched.user") || "{}"); } catch (e) { /* ignore */ }
-    // same person as last time: keep their edits (name, picture). Someone else: start fresh.
-    const user = saved.employeeId === acc.employeeId ? saved : {
-      first: acc.first, middle: acc.middle, last: acc.last, suffix: "",
-      email: acc.email, employeeId: acc.employeeId, office: OFFICE,
-      registered: "Dec 1, 2026", avatar: "",
+    const d = (x) => { const t = x ? new Date(String(x).replace(" ", "T")) : null; return t && !isNaN(t) ? t : null; };
+    const reg = d(u.registered);
+    const user = {
+      first: u.first_name, middle: u.middle_initial || "", last: u.last_name, suffix: u.suffix || "",
+      email: u.account, employeeId: u.employee_id, role: u.role, office: u.office || "", officeId: u.office_id,
+      registered: reg ? dayFmt.format(reg) : "", lastSignIn: "Today, " + whenFmt.format(new Date()),
+      avatar: u.avatar_path ? "/" + String(u.avatar_path).replace(/^\/+/, "") : "",
     };
-    user.role = acc.role;
-    user.lastSignIn = "Today, " + time;
     localStorage.setItem("reqsched.user", JSON.stringify(user));
-    localStorage.setItem("reqsched.session", JSON.stringify({ employeeId: acc.employeeId, role: acc.role, at: Date.now() }));
-  } catch (e) { /* storage blocked: the pages fall back to the sample user */ }
+    localStorage.setItem("reqsched.session", JSON.stringify({ employeeId: user.employeeId, role: user.role, at: Date.now() }));
+  } catch (e) { /* storage blocked: the pages will ask the server again */ }
 }
 
 const $ = (id) => document.getElementById(id);
@@ -221,28 +207,42 @@ form.addEventListener("submit", async (e) => {
     return;
   }
 
+  signingIn = true; // ignore other tabs' sign-in news while this tab finishes its own
   loginBtn.disabled = true;
   loginBtn.textContent = "SIGNING IN...";
 
   try {
-    // TODO: replace this with the real login request, for example:
-    // const res = await fetch("/api/login", {
-    //   method: "POST",
-    //   headers: { "Content-Type": "application/json" },
-    //   body: JSON.stringify({ account: email, password: pass }),
-    // });
-    // if (!res.ok) throw new Error("Wrong account or password.");
-    await wait(600); // fake wait for now
+    const res = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ account: email, password: pass }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (res.status === 409 && body.home) {
+      // already signed in (another tab): go to that account's page, no second login
+      window.location.replace(body.home);
+      return;
+    }
+    if (!res.ok) throw new Error(body.error || "Wrong account or password.");
 
-    const acc = DEMO_ACCOUNTS.find((a) => a.email.toLowerCase() === email.toLowerCase());
-    if (!acc) throw new Error("Wrong account or password.");
-    if (acc.active === false) throw new Error("This account is deactivated. Please contact your Account Manager.");
-    startSession(acc);
+    // /api/login only returns a few fields; the full profile comes from /api/profile.
+    const pr = await fetch("/api/profile", { credentials: "same-origin" });
+    const profile = pr.ok ? (await pr.json()).user : null;
+    if (!profile) throw new Error("Signed in, but your profile could not be loaded. Please try again.");
+    const acc = { role: profile.role };
+    startSession(profile);
 
     await showLoader();
     // replace() so the Back button doesn't return to the login page
-    window.location.replace(SETTINGS.HOME[acc.role]);
+    // a built-in or admin-issued password must be changed first
+    if (body.user.must_change_password) {
+      try { sessionStorage.setItem("reqsched.mustchange", "1"); } catch (e) { /* ignore */ }
+      window.location.replace("../admin/profile/profile.html");
+    } else {
+      window.location.replace(SETTINGS.HOME[acc.role]);
+    }
   } catch (err) {
+    signingIn = false;
     showError(err.message || "Something went wrong. Please try again.");
     loginBtn.disabled = false;
     loginBtn.textContent = "LOG IN";
@@ -299,3 +299,14 @@ async function showLoader() {
   loader.classList.add("leaving");
   await wait(250);
 }
+
+
+let signingIn = false;
+// Signed in from another tab while this login page is open: follow that session.
+window.addEventListener("storage", (e) => {
+  if (e.key !== "reqsched.session" || !e.newValue || signingIn) return;
+  try {
+    const role = JSON.parse(e.newValue).role;
+    if (SETTINGS.HOME[role]) window.location.replace(SETTINGS.HOME[role]);
+  } catch (err) { /* ignore */ }
+});
