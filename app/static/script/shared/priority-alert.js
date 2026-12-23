@@ -56,6 +56,29 @@
     return parts.join(" ");
   }
 
+  // ---------------- reminder schedule ----------------
+  // Due today or overdue (or marked urgent by the Manager): every login.
+  // Within a week: every 3 days. Within a month: every week.
+  const K_WARNED = "reqsched.alert.warned"; // { ref: day last warned }, kept in this browser
+  function dueForWarning(items) {
+    const S = REQStore, now = Date.now(), today = S.ymd(now);
+    const day = (d) => Date.parse(d) / 864e5;
+    let warned = {};
+    try { warned = JSON.parse(localStorage.getItem(K_WARNED)) || {}; } catch (e) { /* ignore */ }
+    const out = items.filter((r) => {
+      const due = S.ymd(now + r.msLeft);
+      if (due <= today || r.priorityMode === "urgent") return true;
+      const every = day(due) - day(today) <= 7 ? 3 : now + r.msLeft <= S.dueFrom(today) ? 7 : 0;
+      if (!every) return false;
+      const last = warned[r.ref];
+      if (last && last !== today && day(today) - day(last) < every) return false;
+      warned[r.ref] = today;
+      return true;
+    });
+    try { localStorage.setItem(K_WARNED, JSON.stringify(warned)); } catch (e) { /* ignore */ }
+    return out;
+  }
+
   let known = null;      // urgent refs already announced
   let popup = null;
   let cardEl = null;
@@ -83,7 +106,7 @@
     popup.innerHTML = `
       <div class="ua-head">
         <span class="ua-ico">${icon("exclamation-triangle")}</span>
-        <div><h3 id="uaTitle">Urgent and high priority requests</h3>
+        <div><h3 id="uaTitle">Urgent requests</h3>
           <p>${plural(total, "request")} ${total === 1 ? "needs" : "need"} action. Do these first.</p></div>
         ${voice ? `<button type="button" class="ac-x ua-speak" data-act="speak" aria-label="Read this out loud" title="Read out loud">${icon("speaker-wave")}</button>` : ""}
       </div>
@@ -164,8 +187,13 @@
   // ---------------- main entry ----------------
   function check(items, opts) {
     const onReview = opts && opts.onReview;
-    const urgent = items.filter((r) => r.priority === "urgent").sort((a, b) => a.msLeft - b.msLeft);
-    const high = items.filter((r) => r.priority === "high").sort((a, b) => a.msLeft - b.msLeft);
+    const receiver = REQ.currentRole() === "staff";
+    const original = (r) => ({ ...r, priority: r.priorityMode === "urgent" || (r.msLeft <= 864e5 && r.priorityMode !== "notUrgent") ? "urgent"
+      : r.msLeft <= 3 * 864e5 ? "high" : "" });
+    const list = (receiver ? items.map(original).filter((r) => r.priority) : dueForWarning(items.filter((r) => r.priority === "urgent")))
+      .sort((a, b) => a.msLeft - b.msLeft);
+    const urgent = list.filter((r) => r.priority === "urgent");
+    const high = list.filter((r) => r.priority === "high"); // Staff only
     const flagged = [...urgent, ...high];
     const first = known === null;
     const fresh = urgent.filter((r) => !known || !known.has(r.ref));
@@ -180,7 +208,7 @@
 
     // 1) first look after logging in with something urgent: the popup
     // 2) "Remind me later" ran out: the popup again
-    if (urgent.length && (!seen || (snoozeUntil && !snoozed))) {
+    if ((!seen && (urgent.length || !receiver)) || (urgent.length && snoozeUntil && !snoozed)) {
       store.del(K_SNOOZE);
       return showPopup(urgent, high, onReview);
     }

@@ -76,7 +76,7 @@
         <dl>
           <div><dt>Requesting office</dt><dd>${esc(r.office)}</dd></div>
           <div><dt>Request type</dt><dd>${esc(S.typeLabel(r.type))}</dd></div>
-          <div><dt>Proposal date</dt><dd>${esc(S.dateShort(S.parseDT(r.proposalDate || S.ymd(r.received))))}</dd></div>
+          <div><dt>Date proposed</dt><dd>${esc(S.dateShort(S.parseDT(r.proposalDate || S.ymd(r.received))))}</dd></div>
           <div><dt>Deadline</dt><dd>${esc(S.when(r.deadline))}</dd></div>
           <div><dt>Remaining time</dt><dd class="${lv === "Urgent" ? "red" : ""}">${S.fmtLeft(S.left(r))}</dd></div>
         </dl>

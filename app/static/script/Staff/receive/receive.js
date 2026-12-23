@@ -23,19 +23,23 @@
     <label class="type-opt"><input type="radio" name="type" value="${t.id}"${i === 0 ? " checked" : ""} />
       <b>${esc(t.label)}</b><span>${esc(TYPE_HINT[t.id] || "")}</span></label>`).join("");
 
-  // the proposal date is the day it is uploaded (today) unless Staff pick an earlier one
+  // Date received is automatic (today). Staff pick the date proposed.
   const today = S.ymd(Date.now());
-  $("date").max = today;
+  $("received").value = today;
+  $("date").min = today;
   $("date").value = today;
   const paintDue = () => {
     const v = $("date").value;
-    $("dueHint").textContent = v ? "Deadline: " + S.when(S.dueFrom(v)) + " (1 month after the proposal date)" : "";
+    const ok = v && v >= today;
+    $("dueHint").textContent = ok ? "Deadline: " + S.when(S.deadlineFor(v, today)) : "";
+    const rm = ok ? S.remark(v, today) : "";
+    $("remarkHint").innerHTML = rm ? `Remark: <span class="pill urgent"><i></i>${rm}</span>` : "";
   };
   $("date").addEventListener("input", paintDue);
   paintDue();
 
   $("desc").addEventListener("input", () => { $("descCount").textContent = $("desc").value.length; clear("desc"); });
-  ["office", "date"].forEach((id) => $(id).addEventListener("input", () => clear(id)));
+  ["office", "date", "sensitive"].forEach((id) => $(id).addEventListener("input", () => clear(id)));
 
   const pick = REQAttach.mount($("attachMount"));
 
@@ -53,14 +57,16 @@
     const office = $("office").value.trim();
     const desc = $("desc").value.trim();
     const date = $("date").value;
-    const dl = date ? S.dueFrom(date) : NaN;
+    const dl = date ? S.deadlineFor(date, today) : NaN;
     pick.flushLink(); // a link typed but not added yet
 
     bad("office", office ? "" : "Please enter the requesting office.");
     bad("desc", desc ? "" : "Please describe what is being requested.");
-    bad("date", !date ? "Please choose the proposal date." : date > today ? "The proposal date can't be in the future." : "");
+    bad("date", !date ? "Please choose the date proposed." : date < today ? "The date proposed can't be earlier than the date received." : "");
+    const checked = $("sensitive").checked;
+    bad("sensitive", checked ? "" : "Please check this box before proceeding.");
     bad("files", pick.count() ? "" : "Attach the formal request (letter or signed form) so it can be validated.");
-    if (!office || !desc || !date || date > today || !pick.count()) {
+    if (!office || !desc || !date || date < today || !checked || !pick.count()) {
       const first = document.querySelector(".input.invalid");
       if (first) first.focus(); else pick.focus();
       return;
@@ -80,7 +86,7 @@
     if (!res.ok) {
       btn.disabled = false; btn.textContent = "Record and forward to Manager";
       const er = res.data.errors || {};
-      ["office", "desc", "date", "files"].forEach((k) => { if (er[k]) bad(k, er[k]); });
+      ["office", "desc", "date", "sensitive", "files"].forEach((k) => { if (er[k]) bad(k, er[k]); });
       if (!Object.keys(er).length) toast("error", "Couldn't record the request", res.data.error || "Please try again.");
       else { const first = document.querySelector(".input.invalid"); if (first) first.focus(); }
       return;

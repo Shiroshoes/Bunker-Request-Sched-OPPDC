@@ -80,12 +80,12 @@ class ReviewController
     }
 
     /**
-     * The Manager does not type a schedule. Start = the proposal date,
-     * target completion = the deadline (1 month later). Nobody is assigned.
+     * The Manager does not type a schedule. Start = the date received,
+     * target completion = the deadline. Nobody is assigned.
      */
     private static function autoSchedule(array $row, array $d): array
     {
-        $d['start']      = $row['proposal_date'] ?? date('Y-m-d', strtotime($row['received_at']));
+        $d['start']      = date('Y-m-d', strtotime($row['received_at']));
         $d['target']     = date('Y-m-d', strtotime($row['deadline_at']));
         $d['targetTime'] = date('H:i', strtotime($row['deadline_at']));
         $d['assignee']   = '';

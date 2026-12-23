@@ -26,14 +26,14 @@
 
   const H = 36e5;
   const PRIORITIES = {
-    urgent: { label: "Urgent", hint: "Overdue or 1 day or less" },
-    high:   { label: "High",   hint: "2 to 3 days left" },
-    medium: { label: "Medium", hint: "4 to 7 days left" },
-    low:    { label: "Low",    hint: "More than 7 days left" },
+    urgent: { label: "Urgent", hint: "Less than 1 month left, or overdue" },
+    high: { label: "High", hint: "1 to 2 months left" },
+    medium: { label: "Medium", hint: "Over 2, up to 3 months" },
+    low: { label: "Low", hint: "More than 3 months left" },
   };
   // Warning windows are cumulative and include overdue requests.
   const WINDOWS = {
-    day:   { hours: 24,  title: "Urgent", tab: "Urgent",          modal: "Urgent requests", hint: "Overdue or due within 24 hours", soon: "Due within 24 hours",
+    day:   { hours: 24,  title: "Urgent", tab: "Urgent",          modal: "Urgent requests", hint: "Less than 1 month left, or overdue", soon: "Urgent",
              note: "These need action first. Offices can follow them on this board." },
     week:  { hours: 168, title: "Weekly warning", tab: "Weekly",  modal: "Weekly warning",  hint: "Due within the next 7 days",     soon: "Due within 7 days",
              note: "Plan ahead: these are due this week." },
@@ -77,9 +77,16 @@
   const isFiltered = () => !!(filters.q.trim() || filters.office || filters.type || filters.priority);
 
   // ---------- rules (same as the staff dashboard) ----------
-  function priorityOf(ms, mode) {
-    const h = ms / H;
-    const auto = h <= 24 ? "urgent" : h <= 72 ? "high" : h <= 168 ? "medium" : "low";
+  const ymdFmt = new Intl.DateTimeFormat("en-CA", { timeZone: CONFIG.TZ });
+  function priorityOf(r, ms) {
+    const mode = r.priorityMode;
+    const due = ymdFmt.format(r.deadline), today = ymdFmt.format(nowMs());
+    const ahead = (n) => {
+      const [y, m, d] = today.split("-").map(Number);
+      const last = new Date(Date.UTC(y, m + n, 0)).getUTCDate();
+      return new Date(Date.UTC(y, m - 1 + n, Math.min(d, last))).toISOString().slice(0, 10);
+    };
+    const auto = due < ahead(1) ? "urgent" : due <= ahead(2) ? "high" : due <= ahead(3) ? "medium" : "low";
     if (mode === "urgent") return "urgent";
     if (mode === "notUrgent" && auto === "urgent") return "high";
     return auto;
@@ -114,11 +121,11 @@
   function timed() {
     const now = nowMs();
     return requests
-      .map((r) => { const msLeft = r.deadline - now; return { ...r, msLeft, priority: priorityOf(msLeft, r.priorityMode) }; })
+      .map((r) => { const msLeft = r.deadline - now; return { ...r, msLeft, priority: priorityOf(r, msLeft) }; })
       .sort((a, b) => a.msLeft - b.msLeft)
       .map((r, i) => ({ ...r, pos: i + 1 })); // place in the queue: nearest deadline is #1
   }
-  const inWindow = (r, w) => r.msLeft <= WINDOWS[w].hours * H;
+  const inWindow = (r, w) => w === "day" ? r.priority === "urgent" : r.msLeft <= WINDOWS[w].hours * H;
   const inWindowList = (all, w) => all.filter((r) => inWindow(r, w));
 
   // ---------- render ----------

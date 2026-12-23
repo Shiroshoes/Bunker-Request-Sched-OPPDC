@@ -18,13 +18,13 @@ async function loadRequests() {
     .filter((r) => r.status !== "Complete")
     .map((r) => ({
       ref: r.ref, office: r.office, type: REQStore.typeLabel(r.type), status: r.status,
-      deadline: new Date(r.deadline), priorityMode: r.priorityMode,
+      deadline: new Date(r.deadline), received: r.received, proposalDate: r.proposalDate, priorityMode: r.priorityMode,
     }));
 }
 
 // ---- Priority rules (from how much time is left) ----
 const PRIORITIES = {
-  urgent: { label: "Urgent", hint: "Overdue or 1 day or less" },
+  urgent: { label: "Urgent", hint: "Due today, overdue, or proposed within a month" },
   high:   { label: "High",   hint: "2 to 3 days left" },
   medium: { label: "Medium", hint: "4 to 7 days left" },
   low:    { label: "Low",    hint: "More than 7 days left" },
@@ -107,9 +107,13 @@ function withTiming() {
     .map((r) => {
       const msLeft = r.deadline.getTime() - now;
       // the Manager can mark a request Urgent / Not urgent; that decision shows here too
+      // Urgent: due today or overdue, or the date proposed is less than a month after the date received
+      const today = REQStore.ymd(now);
+      const urgent = REQStore.ymd(r.deadline) <= today || !!REQStore.remark(r.proposalDate, REQStore.ymd(r.received));
+      const auto = urgent ? "urgent" : priorityOf(msLeft) === "urgent" ? "high" : priorityOf(msLeft);
       const priority = r.priorityMode === "urgent" ? "urgent"
-        : r.priorityMode === "notUrgent" && priorityOf(msLeft) === "urgent" ? "high"
-        : priorityOf(msLeft);
+        : r.priorityMode === "notUrgent" && auto === "urgent" ? "high"
+        : auto;
       return { ...r, msLeft, priority };
     })
     .sort((a, b) => a.msLeft - b.msLeft); // nearest deadline first, overdue on top

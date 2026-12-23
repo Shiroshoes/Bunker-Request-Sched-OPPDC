@@ -58,7 +58,8 @@ class RequestController
         $errors = [];
         if (empty($d['office'])) $errors['office'] = 'Please enter the requesting office.';
         if (empty($d['desc']))   $errors['desc']   = 'Please describe what is being requested.';
-        if (!RequestModel::validProposalDate($d['proposalDate'] ?? null)) $errors['date'] = 'Choose a proposal date that is today or earlier.';
+        if (!RequestModel::validProposalDate($d['proposalDate'] ?? null, RequestModel::today())) $errors['date'] = 'Choose a date proposed that is not earlier than the date received.';
+        if (empty($d['sensitive'])) $errors['sensitive'] = 'Please check the RA 10173 box before proceeding.';
         if (!in_array($d['type'] ?? '', ['dataset', 'other'], true)) $errors['type'] = 'Choose a request type.';
         if ($fileError)  $errors['files'] = $fileError;
         elseif (!$files && !$links) $errors['files'] = 'Attach the formal request (file or Google Drive link) so it can be validated.';
@@ -113,7 +114,11 @@ class RequestController
         $errors = [];
         if (empty($d['office']))   $errors['office'] = 'Please enter the requesting office.';
         if (empty($d['desc']))     $errors['desc']   = 'Please describe what is being requested.';
-        if (!RequestModel::validProposalDate($d['proposalDate'] ?? null)) $errors['date'] = 'Choose a proposal date that is today or earlier.';
+        // an older record may keep its earlier date; a new date can't be before the date received
+        $received = substr($row['received_at'], 0, 10);
+        $unchanged = ($d['proposalDate'] ?? null) === ($row['proposal_date'] ?? $received);
+        if (!$unchanged && !RequestModel::validProposalDate($d['proposalDate'] ?? null, $received)) $errors['date'] = 'Choose a date proposed that is not earlier than the date received.';
+        if (empty($d['sensitive'])) $errors['sensitive'] = 'Please check the RA 10173 box before proceeding.';
         if (!in_array($d['type'] ?? '', ['dataset', 'other'], true)) $errors['type'] = 'Choose a request type.';
 
         // attachments: which to drop, which to add, and at least one must remain

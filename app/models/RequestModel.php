@@ -116,24 +116,35 @@ class RequestModel
         return "OPPDC-$year-" . str_pad((string) $next, 4, '0', STR_PAD_LEFT);
     }
 
-    /** A real calendar date written as YYYY-MM-DD, not later than today. */
-    public static function validProposalDate($date): bool
+    /** Today in the office's timezone, as YYYY-MM-DD. */
+    public static function today(): string
+    {
+        return (new DateTime('now', new DateTimeZone('Asia/Manila')))->format('Y-m-d');
+    }
+
+    /** A real calendar date (YYYY-MM-DD), not earlier than the date received. */
+    public static function validProposalDate($date, string $received): bool
     {
         if (!is_string($date) || !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m)) return false;
-        return checkdate((int) $m[2], (int) $m[3], (int) $m[1])
-            && $date <= (new DateTime('now', new DateTimeZone('Asia/Manila')))->format('Y-m-d');
+        return checkdate((int) $m[2], (int) $m[3], (int) $m[1]) && $date >= $received;
+    }
+
+    /** One month after a date. When that month is shorter, its last day is used (Jan 31 -> Feb 28). */
+    private static function addMonth(string $date): string
+    {
+        [$y, $m, $d] = array_map('intval', explode('-', $date));
+        if (++$m > 12) { $m = 1; $y++; }
+        $last = (int) date('t', mktime(12, 0, 0, $m, 1, $y));
+        return sprintf('%04d-%02d-%02d', $y, $m, min($d, $last));
     }
 
     /**
-     * Every request is due 1 month after its proposal date, at 5:00 PM.
-     * When the next month is shorter, the last day of that month is used (Jan 31 -> Feb 28).
+     * Due at 5:00 PM on the date proposed. If the date proposed is the same as
+     * the date received, due 1 month after the date received.
      */
-    public static function deadlineFrom(string $proposalDate): string
+    public static function deadlineFrom(string $proposed, string $received): string
     {
-        [$y, $m, $d] = array_map('intval', explode('-', $proposalDate));
-        if (++$m > 12) { $m = 1; $y++; }
-        $last = (int) date('t', mktime(12, 0, 0, $m, 1, $y));
-        return sprintf('%04d-%02d-%02d 17:00:00', $y, $m, min($d, $last));
+        return ($proposed > $received ? $proposed : self::addMonth($received)) . ' 17:00:00';
     }
 
     /** Staff intake (receive.js). Returns the new reference_no. */
@@ -159,7 +170,7 @@ class RequestModel
             'type'        => $d['type'],
             'sensitive'   => !empty($d['sensitive']) ? 1 : 0,
             'proposal'    => $d['proposalDate'],
-            'deadline'    => self::deadlineFrom($d['proposalDate']),
+            'deadline'    => self::deadlineFrom($d['proposalDate'], self::today()),
             'received_by' => $receivedBy,
         ]);
 
@@ -178,7 +189,7 @@ class RequestModel
         // details of an older request leaves its deadline as it was.
         $row = self::find($ref);
         $current = $row['proposal_date'] ?? date('Y-m-d', strtotime($row['received_at']));
-        $deadline = $d['proposalDate'] === $current ? $row['deadline_at'] : self::deadlineFrom($d['proposalDate']);
+        $deadline = $d['proposalDate'] === $current ? $row['deadline_at'] : self::deadlineFrom($d['proposalDate'], date('Y-m-d', strtotime($row['received_at'])));
 
         $db->prepare(
             'UPDATE requests SET office_id = :office_id, contact_person = :contact,

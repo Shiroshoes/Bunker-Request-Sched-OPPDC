@@ -20,7 +20,7 @@ async function loadRequests() {
 function readRequests() {
   return REQStore.load().requests.map((r) => ({
     ref: r.ref, office: r.office, type: REQStore.typeLabel(r.type), status: r.status,
-    deadline: new Date(r.deadline), priorityMode: r.priorityMode,
+    deadline: new Date(r.deadline), received: r.received, proposalDate: r.proposalDate, priorityMode: r.priorityMode,
     delivery: r.delivery || "", releasedAt: r.releasedAt || 0,
     archived: r.archived || 0, mine: !!r.mine,
   }));
@@ -31,19 +31,11 @@ const VIA = { link: "Download", email: "Email", hand: "On hand" };
 
 // ---- Priority rules (from how much time is left) ----
 const PRIORITIES = {
-  urgent: { label: "Urgent", hint: "Overdue or 1 day or less" },
-  high:   { label: "High",   hint: "2 to 3 days left" },
-  medium: { label: "Medium", hint: "4 to 7 days left" },
-  low:    { label: "Low",    hint: "More than 7 days left" },
+  urgent: { label: "Urgent", hint: "Less than 1 month left, or overdue" },
+  high: { label: "High", hint: "1 to 2 months left" },
+  medium: { label: "Medium", hint: "Over 2, up to 3 months" },
+  low: { label: "Low", hint: "More than 3 months left" },
 };
-
-function priorityOf(msLeft) {
-  const hours = msLeft / 36e5;
-  if (hours <= 24) return "urgent";
-  if (hours <= 72) return "high";
-  if (hours <= 168) return "medium";
-  return "low";
-}
 
 // ---- Small helpers ----
 const $ = (id) => document.getElementById(id);
@@ -78,9 +70,10 @@ function withTiming() {
     const msLeft = r.deadline.getTime() - now;
     if (!isOpen(r)) return { ...r, msLeft, priority: "" };
     // the Manager can mark a request Urgent / Not urgent; that decision shows here too
-    const priority = r.priorityMode === "urgent" ? "urgent"
-      : r.priorityMode === "notUrgent" && priorityOf(msLeft) === "urgent" ? "high"
-      : priorityOf(msLeft);
+    const auto = REQStore.band(r.deadline);
+      const priority = r.priorityMode === "urgent" ? "urgent"
+      : r.priorityMode === "notUrgent" && auto === "urgent" ? "high"
+      : auto;
     return { ...r, msLeft, priority };
   }).sort((a, b) => a.msLeft - b.msLeft);
 }

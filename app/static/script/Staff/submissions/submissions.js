@@ -137,7 +137,7 @@
         <td>${esc(r.office)}${r.contact ? `<span class="sub">${esc(r.contact)}</span>` : ""}</td>
         <td>${esc(S.typeLabel(r.type))}</td>
         <td>${S.statusPill(r.status)}</td>
-        <td class="when">${esc(S.dateShort(r.received))}</td>
+        <td class="when">${esc(S.dateShort(r.received))}${S.remark(r.proposalDate, S.ymd(r.received)) ? `<span class="sub"><span class="pill urgent"><i></i>Urgent</span></span>` : ""}</td>
         ${tab === "archived" ? `<td class="when">${esc(S.dateShort(r.archived))}</td>` : ""}
         <td class="actions">${actionsHTML(r)}</td>
       </tr>`).join("");
@@ -204,8 +204,9 @@
           <div><dt>Requesting office</dt><dd>${esc(r.office)}</dd></div>
           <div><dt>Contact person</dt><dd>${esc(r.contact || "None")}</dd></div>
           <div><dt>Request type</dt><dd>${esc(S.typeLabel(r.type))}</dd></div>
-          <div><dt>Date recorded</dt><dd>${esc(S.when(r.received))}</dd></div>
-          <div><dt>Proposal date</dt><dd>${esc(S.dateShort(S.parseDT(r.proposalDate || S.ymd(r.received))))}</dd></div>
+          <div><dt>Date received</dt><dd>${esc(S.when(r.received))}</dd></div>
+          <div><dt>Date proposed</dt><dd>${esc(S.dateShort(S.parseDT(r.proposalDate || S.ymd(r.received))))}</dd></div>
+          ${S.remark(r.proposalDate, S.ymd(r.received)) ? `<div><dt>Remark</dt><dd><span class="pill urgent"><i></i>Urgent</span></dd></div>` : ""}
           <div><dt>Deadline</dt><dd>${esc(S.when(r.deadline))}${left ? `<span class="sub">${esc(left)}</span>` : ""}</dd></div>
           ${r.archived ? `<div><dt>Archived on</dt><dd>${esc(S.dateShort(r.archived))}</dd></div>` : ""}
         </dl>
@@ -281,9 +282,9 @@
             <textarea class="input" id="eDesc" maxlength="500">${esc(r.desc || "")}</textarea>
             <span class="field-hint"><span id="eDescCount">${(r.desc || "").length}</span> / 500</span>
             <span class="field-error" id="eDescErr" hidden></span></div>
-          <div class="field"><label for="eDate">Proposal date *</label>
-            <input class="input" type="date" id="eDate" max="${S.ymd(Date.now())}" value="${esc(r.proposalDate || S.ymd(r.received))}" />
-            <span class="field-hint">The deadline is 1 month after the proposal date. Current deadline: ${esc(S.when(r.deadline))}</span>
+          <div class="field"><label for="eDate">Date proposed *</label>
+            <input class="input" type="date" id="eDate" min="${S.ymd(r.received)}" value="${esc(r.proposalDate || S.ymd(r.received))}" />
+            <span class="field-hint">Date received: ${esc(S.dateShort(r.received))}. Current deadline: ${esc(S.when(r.deadline))}</span>
             <span class="field-error" id="eDateErr" hidden></span></div>
           <div class="field" id="eAttachField"${onServer ? "" : " hidden"}>
             <span class="label">Formal request / supporting documents *</span>
@@ -292,8 +293,9 @@
           ${onServer ? "" : '<p class="field-hint">This request was recorded before documents could be attached, so no documents can be added to it.</p>'}
           <label class="check" style="margin-top:16px">
             <input type="checkbox" id="eSensitive"${r.sensitive ? " checked" : ""} />
-            <span>This request involves personal or sensitive data. The Manager will check it under RA 10173 before anything is released.</span>
+            <span>This request involves personal or sensitive data. The Manager will check it under RA 10173 before anything is released. *</span>
           </label>
+          <span class="field-error" id="eSensitiveErr" hidden></span>
         </div>
         <div class="dlg-foot">
           <button type="button" class="btn btn-outline" data-close>Cancel</button>
@@ -308,7 +310,7 @@
       const e = $(id + "Err"); e.textContent = msg; e.hidden = !msg; $(id).classList.toggle("invalid", !!msg);
     };
     $("eDesc").addEventListener("input", () => { $("eDescCount").textContent = $("eDesc").value.length; bad("eDesc", ""); });
-    ["eOffice", "eDate"].forEach((id) => $(id).addEventListener("input", () => bad(id, "")));
+    ["eOffice", "eDate", "eSensitive"].forEach((id) => $(id).addEventListener("input", () => bad(id, "")));
     dlg.onclick = (e) => { if (e.target === dlg || e.target.closest("[data-close]")) closeDialog(dlg); };
 
     form.onsubmit = async (e) => {
@@ -318,14 +320,16 @@
       const sensitive = $("eSensitive").checked;
       const oldDate = r.proposalDate || S.ymd(r.received);
       const dateChanged = date !== oldDate;
-      const dl = !dateChanged ? r.deadline : date ? S.dueFrom(date) : NaN;
+      const dl = !dateChanged ? r.deadline : date ? S.deadlineFor(date, S.ymd(r.received)) : NaN;
       if (pick) pick.flushLink();
 
       bad("eOffice", office ? "" : "Please enter the requesting office.");
       bad("eDesc", desc ? "" : "Please describe what is being requested.");
-      bad("eDate", !date ? "Please choose the proposal date." : date > S.ymd(Date.now()) ? "The proposal date can't be in the future." : "");
+      const early = dateChanged && date < S.ymd(r.received);
+      bad("eDate", !date ? "Please choose the date proposed." : early ? "The date proposed can't be earlier than the date received." : "");
+      bad("eSensitive", sensitive ? "" : "Please check this box before proceeding.");
       if (pick) bad("eFiles", pick.count() ? "" : "Keep or attach the formal request (letter or signed form) so it can be validated.");
-      if (!office || !desc || !date || date > S.ymd(Date.now()) || (pick && !pick.count())) {
+      if (!office || !desc || !date || early || !sensitive || (pick && !pick.count())) {
         const first = dlg.querySelector(".input.invalid"); if (first) first.focus(); else if (pick) pick.focus();
         return;
       }
@@ -345,7 +349,7 @@
         btn.disabled = false; btn.textContent = "Save changes";
         if (!out.ok) {
           const er = out.data.errors || {};
-          const map = { office: "eOffice", desc: "eDesc", date: "eDate", files: "eFiles" };
+          const map = { office: "eOffice", desc: "eDesc", date: "eDate", sensitive: "eSensitive", files: "eFiles" };
           Object.keys(map).forEach((k) => { if (er[k]) bad(map[k], er[k]); });
           if (!Object.keys(er).length) toast("error", "Couldn't save the changes", out.data.error || "Please try again.");
           else { const first = dlg.querySelector(".input.invalid"); if (first) first.focus(); }
@@ -378,8 +382,8 @@
   $("csvBtn").addEventListener("click", () => {
     const arch = tab === "archived";
     REQ.exportCSV(arch ? "submissions-archived" : "submissions",
-      ["Reference no.", "Requesting office", "Contact person", "Type", "Status", "Date recorded", "Proposal date", "Deadline"].concat(arch ? ["Archived on"] : []),
-      visible().map((r) => [r.ref, r.office, r.contact || "", S.typeLabel(r.type), r.status, S.dateShort(r.received), r.proposalDate || S.ymd(r.received), S.when(r.deadline)]
+      ["Reference no.", "Requesting office", "Contact person", "Type", "Status", "Date received", "Date proposed", "Remark", "Deadline"].concat(arch ? ["Archived on"] : []),
+      visible().map((r) => [r.ref, r.office, r.contact || "", S.typeLabel(r.type), r.status, S.dateShort(r.received), r.proposalDate || S.ymd(r.received), S.remark(r.proposalDate, S.ymd(r.received)), S.when(r.deadline)]
         .concat(arch ? [S.dateShort(r.archived)] : [])));
   });
   $("search").addEventListener("input", (e) => { filters.q = e.target.value.trim().toLowerCase(); page = 1; render(); });

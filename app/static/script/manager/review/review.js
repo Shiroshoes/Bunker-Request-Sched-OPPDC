@@ -117,7 +117,7 @@
     $("detail").innerHTML = `
       <div class="d-head">
         <h2>${esc(r.ref)}</h2>
-        <div class="d-badges">${S.priorityPill(lv)}${S.statusPill(r.status)}${r.sensitive ? '<span class="pill warn"><i></i>Sensitive</span>' : ""}</div>
+        <div class="d-badges">${S.priorityPill(lv)}${S.statusPill(r.status)}${r.sensitive ? '<span class="pill warn"><i></i>Sensitive</span>' : ""}${S.remark(r.proposalDate, S.ymd(r.received)) ? '<span class="pill urgent"><i></i>Remark: Urgent</span>' : ""}</div>
       </div>
       <p class="d-sub">${esc(r.office)} · ${esc(S.typeLabel(r.type))} · Received ${esc(S.dateShort(r.received))}${r.contact ? " · " + esc(r.contact) : ""}</p>
       ${r.desc ? `<p class="d-desc">${esc(r.desc)}</p>` : ""}
@@ -141,8 +141,8 @@
 
       <div class="blk"><h3>Schedule <span>(set automatically)</span></h3>
         <dl class="sched">
-          <div><dt>Start date</dt><dd>${esc(S.dateShort(S.parseDT(r.proposalDate || S.ymd(r.received))))}<small>Proposal date</small></dd></div>
-          <div><dt>Target completion</dt><dd>${esc(S.when(r.deadline))}<small>1 month after the proposal date</small></dd></div>
+          <div><dt>Start date</dt><dd>${esc(S.dateShort(r.received))}<small>Date received</small></dd></div>
+          <div><dt>Target completion</dt><dd>${esc(S.when(r.deadline))}<small>Date proposed: ${esc(S.dateShort(S.parseDT(r.proposalDate || S.ymd(r.received))))}</small></dd></div>
         </dl>
       </div>
 

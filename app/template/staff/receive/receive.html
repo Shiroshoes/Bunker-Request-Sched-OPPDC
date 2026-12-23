@@ -59,10 +59,17 @@
           </div>
 
           <div class="field">
-            <label for="date">Proposal date *</label>
+            <label for="received">Date received</label>
+            <input class="input" type="date" id="received" readonly />
+            <span class="field-hint">Filled in automatically.</span>
+          </div>
+
+          <div class="field">
+            <label for="date">Date proposed *</label>
             <input class="input" type="date" id="date" />
             <span class="field-hint" id="dueHint"></span>
             <span class="field-error" id="dateErr" hidden></span>
+            <span class="field-hint" id="remarkHint" role="status"></span>
           </div>
 
           <div class="field">
@@ -73,8 +80,9 @@
 
           <label class="check">
             <input type="checkbox" id="sensitive" />
-            <span>This request involves personal or sensitive data. The Manager will check it under RA 10173 before anything is released.</span>
+            <span>This request involves personal or sensitive data. The Manager will check it under RA 10173 before anything is released. *</span>
           </label>
+          <span class="field-error" id="sensitiveErr" hidden></span>
 
           <div class="btn-row">
             <a class="btn btn-outline" id="cancelBtn" href="#">Cancel</a>

@@ -114,15 +114,34 @@
   const hm = (t) => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
   const parseDT = (date, time) => new Date(`${date}T${time || "00:00"}`).getTime();
 
-  // 1 month after the proposal date at 5:00 PM (same rule as RequestModel::deadlineFrom)
+  // 1 month after a date, at 5:00 PM
   function dueFrom(date) {
     const [y, m, d] = date.split("-").map(Number);
     const last = new Date(y, m + 1, 0).getDate();
     return new Date(y, m, Math.min(d, last), 17, 0).getTime();
   }
 
+  // 5:00 PM on the date proposed; same as date received = 1 month (same rule as RequestModel::deadlineFrom)
+  const deadlineFor = (proposed, received) =>
+    proposed > received ? parseDT(proposed, "17:00") : dueFrom(received);
+  // "Urgent" when the date proposed is after the date received but less than a month away
+  const remark = (proposed, received) =>
+    proposed > received && proposed < ymd(dueFrom(received)) ? "Urgent" : "";
+
+  // Priority from the deadline date. Under 1 month (or overdue): urgent. Up to 2 months: high.
+  // Up to 3 months: medium. Later: low.
+  function band(deadline) {
+    const due = ymd(deadline), today = ymd(Date.now());
+    const ahead = (n) => {
+      const [y, m, d] = today.split("-").map(Number);
+      const last = new Date(y, m - 1 + n + 1, 0).getDate();
+      return ymd(new Date(y, m - 1 + n, Math.min(d, last)).getTime());
+    };
+    return due < ahead(1) ? "urgent" : due <= ahead(2) ? "high" : due <= ahead(3) ? "medium" : "low";
+  }
+
   // ---------------- time left and priority ----------------
-  // Urgent: overdue or 1 day or less. High: 2 to 3 days. Medium: 4 to 7. Low: more than 7.
+  // Priority levels come from band() above; the Manager can override Urgent.
   // (the same rules as the Admin board and the Help page)
   const left = (r) => r.deadline - Date.now();
   function fmtLeft(ms) {
@@ -133,7 +152,8 @@
   }
   function level(r, modeOverride) {
     const ms = left(r), mode = modeOverride || r.priorityMode || "auto";
-    let l = ms <= D ? "Urgent" : ms <= 3 * D ? "High" : ms <= 7 * D ? "Medium" : "Low";
+    const b = band(r.deadline);
+    let l = b.charAt(0).toUpperCase() + b.slice(1);
     if (mode === "urgent") l = "Urgent";
     else if (mode === "notUrgent" && l === "Urgent") l = "High";
     return l;
@@ -183,7 +203,7 @@
     linksBlock, bindLinks, linkItem,
     TYPES, OFFICES, typeLabel,
     load, save, reset, log, nextRef, sync, remote, watch, archive,
-    dateShort, time12, when, ymd, hm, parseDT, dueFrom,
+    dateShort, time12, when, ymd, hm, parseDT, dueFrom, deadlineFor, remark, band,
     left, fmtLeft, level, priorityPill, statusPill, files,
   };
 })();
