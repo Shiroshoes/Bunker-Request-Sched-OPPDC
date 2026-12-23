@@ -51,7 +51,7 @@ class ReviewController
         }
 
         ReviewModel::upsert((int) $row['id'], $d, $actor['id']);
-        RequestModel::setStatus($params['ref'], 'on_going', $actor['id'], 'Reviewed and scheduled by Manager', 'pending');
+        RequestModel::setStatus($params['ref'], 'on_going', $actor['id'], 'Reviewed and scheduled by ' . self::who($actor), 'pending');
         RequestModel::addTimeline($params['ref'], 'Status set to On-going', $actor['id'], 'pending', 'on_going');
         Audit::log($actor['id'], 'Status set to On-going', 'request', (int) $row['id'], (int) $row['id'], null, null, null, self::ROLE_LABEL);
 
@@ -69,18 +69,23 @@ class ReviewController
             self::respond(422, ['error' => $row['reference_no'] . ' is not On-going, so it cannot be moved back.']);
             return;
         }
-        RequestModel::setStatus($params['ref'], 'pending', $actor['id'], 'Moved back to Pending by Manager', 'on_going');
+        RequestModel::setStatus($params['ref'], 'pending', $actor['id'], 'Moved back to Pending by ' . self::who($actor), 'on_going');
         Audit::log($actor['id'], 'Status set back to Pending', 'request', (int) $row['id'], (int) $row['id'], null, null, null, self::ROLE_LABEL);
         self::respond(200, ['ok' => true]);
     }
 
+    private static function who(array $actor): string
+    {
+        return $actor['role'] === 'admin' ? 'Admin' : 'Manager';
+    }
+
     /**
-     * The Manager does not type a schedule. Start = the day Staff recorded the request,
-     * target completion = the deadline Staff set. Nobody is assigned.
+     * The Manager does not type a schedule. Start = the proposal date,
+     * target completion = the deadline (1 month later). Nobody is assigned.
      */
     private static function autoSchedule(array $row, array $d): array
     {
-        $d['start']      = date('Y-m-d', strtotime($row['received_at']));
+        $d['start']      = $row['proposal_date'] ?? date('Y-m-d', strtotime($row['received_at']));
         $d['target']     = date('Y-m-d', strtotime($row['deadline_at']));
         $d['targetTime'] = date('H:i', strtotime($row['deadline_at']));
         $d['assignee']   = '';

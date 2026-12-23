@@ -355,92 +355,8 @@
   }
 
 
-  // ---------- sound ----------
-  // Made with the browser's Web Audio (no audio files). Browsers only allow sound after the first
-  // click or key press on the page, so a sound that is blocked waits for it (Full screen counts as a click).
-  //   new request -> chime · request turned Urgent / is overdue -> siren · High -> two rising tones
-  //   request completed (left the board) -> success jingle · a warning opening on its own -> tone
-  const SND_ON = "M19.114 5.636a9 9 0 0 1 0 12.728M16.463 8.288a5.25 5.25 0 0 1 0 7.424M6.75 8.25l4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.009 9.009 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z";
-  const SND_OFF = "M17.25 9.75 19.5 12m0 0 2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6 4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.009 9.009 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z";
-  const sound = (function () {
-    const KEY = "reqsched.public.sound";
-    const lget = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
-    let on = lget() !== "0", ctx = null, waiting = null, armed = false, playedAt = 0, lockedAtDown = true;
-    const btn = $("soundBtn"), ico = $("soundIcon");
-    const lbl = $("soundLabel");
-    // Browsers keep a page silent until someone clicks or presses a key on it. Until then the button says
-    // "Enable sound" (and pulses); the click that enables it must NOT also count as a click to mute.
-    const locked = () => !ctx || ctx.state !== "running";
-    const paint = () => {
-      const needsClick = on && locked();
-      ico.setAttribute("d", on ? SND_ON : SND_OFF);
-      lbl.textContent = !on ? "Sound off" : needsClick ? "Enable sound" : "Sound on";
-      btn.setAttribute("aria-pressed", String(on && !needsClick));
-      btn.title = !on ? "Sound off (M to turn on)" : needsClick ? "Click to let this board make sound" : "Sound on (M to mute)";
-      btn.classList.toggle("off", !on); btn.classList.toggle("hint", needsClick);
-    };
-
-    const note = (c, out, f, t, len, type, vol) => {
-      const o = c.createOscillator(), g = c.createGain();
-      o.type = type; o.frequency.setValueAtTime(f, t);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-      o.connect(g); g.connect(out); o.start(t); o.stop(t + len + 0.03);
-    };
-    const KINDS = {
-      siren:   (c, o, t) => [880, 620, 880, 620, 880, 620].forEach((f, i) => note(c, o, f, t + i * 0.2, 0.18, "square", 0.3)),
-      alert:   (c, o, t) => { note(c, o, 660, t, 0.16, "triangle", 0.5); note(c, o, 880, t + 0.16, 0.26, "triangle", 0.5); },
-      info:    (c, o, t) => { note(c, o, 784, t, 0.14, "sine", 0.5); note(c, o, 1047, t + 0.14, 0.22, "sine", 0.5); },
-      success: (c, o, t) => [523, 659, 784, 1047].forEach((f, i) => note(c, o, f, t + i * 0.09, 0.22, "sine", 0.5)),
-    };
-    function audio() {
-      if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { ctx = new AC(); ctx.addEventListener("statechange", paint); } }
-      return ctx;
-    }
-    function waitForGesture(run) {
-      waiting = { run, at: Date.now() };
-      if (armed) return;
-      armed = true;
-      btn.classList.add("hint"); btn.title = "Click anywhere to let the board make sound";
-      const go = () => {
-        btn.classList.remove("hint"); paint();
-        ["pointerdown", "keydown"].forEach((t) => window.removeEventListener(t, go, true));
-        armed = false;
-        const w = waiting; waiting = null;
-        if (w && Date.now() - w.at < 60000) w.run();
-      };
-      ["pointerdown", "keydown"].forEach((t) => window.addEventListener(t, go, true));
-    }
-    function play(kind, force) {
-      if (!on && !force) return;
-      const c = audio(); if (!c) return;
-      const run = () => { playedAt = Date.now(); const m = c.createGain(); m.gain.value = 1; m.connect(c.destination); (KINDS[kind] || KINDS.info)(c, m, c.currentTime + 0.02); };
-      if (c.state === "running") return run();
-      const again = () => c.resume().then(run);
-      waitForGesture(again);
-      c.resume().then(() => { if (c.state === "running" && waiting && waiting.run === again) { waiting = null; run(); } }, () => { /* the first click will retry */ });
-    }
-    function toggle() {
-      on = !on;
-      try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) { /* ignore */ }
-      if (on) { const c = audio(); if (c) c.resume(); play("info", true); }
-      paint();
-    }
-    // Is the sound locked at the moment of the click? Decided on press, before any unlock runs.
-    ["pointerdown", "keydown"].forEach((t) => window.addEventListener(t, () => { lockedAtDown = locked(); }, true));
-    btn.addEventListener("click", () => {
-      if (on && lockedAtDown) { // this click only unlocked the sound: keep it on and let the person hear it
-        lockedAtDown = false;
-        const c = audio(); if (c) c.resume().then(() => { paint(); if (Date.now() - playedAt > 500) play("info", true); });
-        return;
-      }
-      toggle();
-    });
-    audio(); paint();
-    // browsers keep a page silent until someone clicks it: the first click anywhere unlocks the sound
-    const unlock = () => { const c = audio(); if (c && c.state !== "running") c.resume(); ["pointerdown", "keydown"].forEach((t) => window.removeEventListener(t, unlock, true)); };
-    ["pointerdown", "keydown"].forEach((t) => window.addEventListener(t, unlock, true));
-    return { play, toggle, isOn: () => on };
-  })();
+  // sound was removed: keep a silent stand-in so the callers below need no changes
+  const sound = { play() {}, toggle() {}, isOn: () => false };
 
   // what changed between two refreshes decides which sound plays (the first load only sets the baseline)
   let seen = null; // ref -> { urgent }
@@ -626,7 +542,6 @@
     paintButton();
   }));
   document.addEventListener("keydown", (e) => {
-    if ((e.key === "m" || e.key === "M") && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|SELECT|TEXTAREA)$/.test((e.target.tagName || ""))) sound.toggle();
     if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|SELECT|TEXTAREA)$/.test((e.target.tagName || ""))) toggleFullscreen();
   });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && tv) keepAwake(); });

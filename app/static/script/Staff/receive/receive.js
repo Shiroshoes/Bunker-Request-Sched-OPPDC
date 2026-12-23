@@ -23,9 +23,16 @@
     <label class="type-opt"><input type="radio" name="type" value="${t.id}"${i === 0 ? " checked" : ""} />
       <b>${esc(t.label)}</b><span>${esc(TYPE_HINT[t.id] || "")}</span></label>`).join("");
 
-  // the earliest deadline is today
+  // the proposal date is the day it is uploaded (today) unless Staff pick an earlier one
   const today = S.ymd(Date.now());
-  $("date").min = today;
+  $("date").max = today;
+  $("date").value = today;
+  const paintDue = () => {
+    const v = $("date").value;
+    $("dueHint").textContent = v ? "Deadline: " + S.when(S.dueFrom(v)) + " (1 month after the proposal date)" : "";
+  };
+  $("date").addEventListener("input", paintDue);
+  paintDue();
 
   $("desc").addEventListener("input", () => { $("descCount").textContent = $("desc").value.length; clear("desc"); });
   ["office", "date"].forEach((id) => $(id).addEventListener("input", () => clear(id)));
@@ -46,13 +53,14 @@
     const office = $("office").value.trim();
     const desc = $("desc").value.trim();
     const date = $("date").value;
-    const dl = date ? S.parseDT(date, $("time").value) : NaN;
+    const dl = date ? S.dueFrom(date) : NaN;
+    pick.flushLink(); // a link typed but not added yet
 
     bad("office", office ? "" : "Please enter the requesting office.");
     bad("desc", desc ? "" : "Please describe what is being requested.");
-    bad("date", !date ? "Please choose a deadline date." : date < today ? "The deadline can't be in the past." : "");
+    bad("date", !date ? "Please choose the proposal date." : date > today ? "The proposal date can't be in the future." : "");
     bad("files", pick.count() ? "" : "Attach the formal request (letter or signed form) so it can be validated.");
-    if (!office || !desc || !date || date < today || !pick.count()) {
+    if (!office || !desc || !date || date > today || !pick.count()) {
       const first = document.querySelector(".input.invalid");
       if (first) first.focus(); else pick.focus();
       return;
@@ -63,7 +71,7 @@
     const sensitive = $("sensitive").checked;
 
     const fd = new FormData();
-    fd.append("data", JSON.stringify({ office, desc, type, contact, sensitive, deadline: dl }));
+    fd.append("data", JSON.stringify({ office, desc, type, contact, sensitive, proposalDate: date, links: pick.links() }));
     pick.files().forEach((f) => fd.append("files[]", f, f.name));
 
     const btn = $("saveBtn");
@@ -84,7 +92,7 @@
     const now = Date.now();
     data.requests.push({
       ref, office, type, status: "Pending", contact, desc, sensitive,
-      received: now, deadline: dl, attachments: pick.count(),
+      received: now, proposalDate: date, deadline: dl, attachments: pick.count(),
       timeline: [{ t: now, text: "Request recorded by Staff" }, { t: now + 1, text: "Forwarded to Manager for review" }],
     });
     S.log(data, "Staff", "Receiving", "Recorded new request", ref);

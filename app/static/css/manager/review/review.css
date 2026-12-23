@@ -86,3 +86,10 @@
 
 .blk-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .blk-head .link-btn { margin: 0; }
+
+/* ---------- queue search + report export ---------- */
+.q-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.q-head h2 { margin: 0; }
+.q-head .btn { height: 32px; padding: 0 10px; font-size: 12.5px; }
+.q-search { display: flex; margin: 12px 0 10px; width: 100%; }
+.q-search input { width: 100%; }

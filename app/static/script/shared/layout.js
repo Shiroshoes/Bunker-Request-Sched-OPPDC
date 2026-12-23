@@ -25,10 +25,10 @@
     accounts:      ["admin", "accounts"],
     privacy:       ["admin", "privacy-access"],
     help:          ["admin", "help"],
-    // manager
-    review:        ["manager", "review"],
-    release:       ["manager", "release"],
-    released:      ["manager", "released"],
+    // manager and admin (same pages, served under each role's folder)
+    review:        ["{role}", "review"],
+    release:       ["{role}", "release"],
+    released:      ["{role}", "released"],
     // staff
     submissions:   ["staff", "submissions"],
     receive:       ["staff", "receive"],
@@ -275,6 +275,8 @@
   const NAV = {
     admin: [
       { key: "dashboard", icon: "squares-2x2", label: "Dashboard" },
+      { label: "Requests" },
+      { key: "review", on: ["review", "release", "released"], icon: "calendar-days", label: "Review &amp; Schedule" },
       { label: "Management" },
       { key: "accounts", icon: "user-group", label: "Account Management" },
       { key: "privacy", icon: "shield-check", label: "Privacy &amp; Access" },
@@ -393,7 +395,6 @@
 
   function toast(type, title, text) {
     toastHost();
-    if (window.REQSound) REQSound.play(type); // each kind of message has its own sound
     const el = document.createElement("div");
     el.className = `toast ${type}`;
     el.setAttribute("role", type === "error" ? "alert" : "status");
@@ -483,26 +484,14 @@
     signOutDlg.className = "dlg dlg-signout";
     signOutDlg.setAttribute("aria-label", "Sign out");
     signOutDlg.innerHTML = `
-      <div class="so-head">
-        <div class="so-logo">${logoMarkup()}</div>
-        <div class="so-org">
-          <small>Province of Bataan</small>
-          <strong>Office of the Provincial Planning and Development Coordinator</strong>
-        </div>
-      </div>
-      <div class="so-rule" aria-hidden="true"></div>
       <div class="so-body">
-        <h3>Sign out of ${esc(BRAND.NAME)}?</h3>
-        <p class="so-lead">You are ending your session on the OPPDC Request Scheduling system.</p>
+        <h3>Sign out?</h3>
+        <p class="so-lead">You will need to sign in again to continue.</p>
         <div class="so-user" data-so-user></div>
-        <ul class="so-notes">
-          <li>${icon("information-circle")}<span>Any entry you have not saved will be lost.</span></li>
-          <li>${icon("lock-closed")}<span>You will need your account and password to sign in again.</span></li>
-        </ul>
       </div>
       <div class="dlg-foot">
-        <button type="button" class="btn btn-outline" data-act="cancel">Stay signed in</button>
-        <button type="button" class="btn btn-primary" data-act="ok">${icon("arrow-right-on-rectangle")}Sign Out</button>
+        <button type="button" class="btn btn-outline" data-act="cancel">Cancel</button>
+        <button type="button" class="btn btn-primary" data-act="ok">Sign out</button>
       </div>`;
     document.body.appendChild(signOutDlg);
     wireLogos(signOutDlg);
@@ -525,10 +514,10 @@
     if (!signOutDlg) buildSignOut();
     const ok = signOutDlg.querySelector('[data-act="ok"]');
     ok.disabled = false;
-    ok.innerHTML = icon("arrow-right-on-rectangle") + "Sign Out";
+    ok.innerHTML = "Sign out";
     const u = getUser(), ROLE = { staff: "Receiving Staff", manager: "Manager (Releaser)", admin: "Account Manager" }[u.role] || "";
     signOutDlg.querySelector("[data-so-user]").innerHTML = `${avatarHTML(u, "so-av", "")}
-      <div><strong>${esc(fullName(u))}</strong><span>${esc(ROLE)}${u.office ? " · " + esc(u.office) : ""}</span></div>`;
+      <div><strong>${esc(fullName(u))}</strong><span>${esc(ROLE)}</span></div>`;
     openDialog(signOutDlg);
   }
 

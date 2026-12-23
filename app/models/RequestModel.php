@@ -116,6 +116,26 @@ class RequestModel
         return "OPPDC-$year-" . str_pad((string) $next, 4, '0', STR_PAD_LEFT);
     }
 
+    /** A real calendar date written as YYYY-MM-DD, not later than today. */
+    public static function validProposalDate($date): bool
+    {
+        if (!is_string($date) || !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m)) return false;
+        return checkdate((int) $m[2], (int) $m[3], (int) $m[1])
+            && $date <= (new DateTime('now', new DateTimeZone('Asia/Manila')))->format('Y-m-d');
+    }
+
+    /**
+     * Every request is due 1 month after its proposal date, at 5:00 PM.
+     * When the next month is shorter, the last day of that month is used (Jan 31 -> Feb 28).
+     */
+    public static function deadlineFrom(string $proposalDate): string
+    {
+        [$y, $m, $d] = array_map('intval', explode('-', $proposalDate));
+        if (++$m > 12) { $m = 1; $y++; }
+        $last = (int) date('t', mktime(12, 0, 0, $m, 1, $y));
+        return sprintf('%04d-%02d-%02d 17:00:00', $y, $m, min($d, $last));
+    }
+
     /** Staff intake (receive.js). Returns the new reference_no. */
     public static function create(array $d, int $receivedBy): string
     {
@@ -126,10 +146,10 @@ class RequestModel
         $stmt = $db->prepare(
             'INSERT INTO requests
                 (reference_no, office_id, contact_person, description, type, is_sensitive,
-                 status, deadline_at, received_at, received_by, forwarded_at, intake_step)
+                 status, proposal_date, deadline_at, received_at, received_by, forwarded_at, intake_step)
              VALUES
                 (:ref, :office_id, :contact, :desc, :type, :sensitive,
-                 \'pending\', :deadline, NOW(), :received_by, NOW(), 3)'
+                 \'pending\', :proposal, :deadline, NOW(), :received_by, NOW(), 3)'
         );
         $stmt->execute([
             'ref'         => $ref,
@@ -138,7 +158,8 @@ class RequestModel
             'desc'        => $d['desc'],
             'type'        => $d['type'],
             'sensitive'   => !empty($d['sensitive']) ? 1 : 0,
-            'deadline'    => date('Y-m-d H:i:s', (int) ($d['deadline'] / 1000)),
+            'proposal'    => $d['proposalDate'],
+            'deadline'    => self::deadlineFrom($d['proposalDate']),
             'received_by' => $receivedBy,
         ]);
 
@@ -152,10 +173,17 @@ class RequestModel
     {
         $db = Database::connection();
         $officeId = Office::findOrCreateByName($d['office']);
+
+        // The deadline only moves when the proposal date itself is changed, so editing other
+        // details of an older request leaves its deadline as it was.
+        $row = self::find($ref);
+        $current = $row['proposal_date'] ?? date('Y-m-d', strtotime($row['received_at']));
+        $deadline = $d['proposalDate'] === $current ? $row['deadline_at'] : self::deadlineFrom($d['proposalDate']);
+
         $db->prepare(
             'UPDATE requests SET office_id = :office_id, contact_person = :contact,
                                   description = :desc, type = :type, is_sensitive = :sensitive,
-                                  deadline_at = :deadline, updated_at = NOW()
+                                  proposal_date = :proposal, deadline_at = :deadline, updated_at = NOW()
              WHERE reference_no = :ref'
         )->execute([
             'office_id' => $officeId,
@@ -163,7 +191,8 @@ class RequestModel
             'desc'      => $d['desc'] ?: null,
             'type'      => $d['type'],
             'sensitive' => !empty($d['sensitive']) ? 1 : 0,
-            'deadline'  => date('Y-m-d H:i:s', (int) ($d['deadline'] / 1000)),
+            'proposal'  => $d['proposalDate'],
+            'deadline'  => $deadline,
             'ref'       => $ref,
         ]);
         self::addTimeline($ref, 'Edited request details', $actorId);

@@ -53,7 +53,7 @@
         <button type="button" class="btn btn-outline" data-dl="png">${icon("photo")}Download PNG</button>
         <button type="button" class="btn btn-outline" data-dl="csv">${icon("arrow-down-tray")}Download CSV</button>
         <button type="button" class="btn btn-outline" id="archBtn">${icon("archive-box")}${r.archived ? "Restore from archive" : "Archive"}</button>
-        <a class="btn btn-outline" href="${route("audit")}">Open audit log</a>
+        ${REQ.currentRole() === "manager" ? `<a class="btn btn-outline" href="${route("audit")}">Open audit log</a>` : ""}
       </div>
     </div>`;
   S.bindLinks($("done"), r);

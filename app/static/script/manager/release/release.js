@@ -21,6 +21,7 @@
   ];
   const GMAIL_RE = /^[^\s@]+@gmail\.com$/i;
 
+  const WHO = REQ.currentRole() === "admin" ? "Admin" : "Manager";
   await S.sync(); // what the database holds now
   $("content").setAttribute("aria-busy", "false");
   const r = S.load().requests.find((x) => x.ref === ref);
@@ -75,6 +76,7 @@
         <dl>
           <div><dt>Requesting office</dt><dd>${esc(r.office)}</dd></div>
           <div><dt>Request type</dt><dd>${esc(S.typeLabel(r.type))}</dd></div>
+          <div><dt>Proposal date</dt><dd>${esc(S.dateShort(S.parseDT(r.proposalDate || S.ymd(r.received))))}</dd></div>
           <div><dt>Deadline</dt><dd>${esc(S.when(r.deadline))}</dd></div>
           <div><dt>Remaining time</dt><dd class="${lv === "Urgent" ? "red" : ""}">${S.fmtLeft(S.left(r))}</dd></div>
         </dl>
@@ -181,6 +183,12 @@
   }
   ready();
 
+  // the button follows links being added or removed too
+  $("fileBox").addEventListener("attachchange", ready);
+  $("fileBox").addEventListener("click", () => setTimeout(ready, 0));
+  $("fileBox").addEventListener("change", () => setTimeout(ready, 0));
+  $("fileBox").addEventListener("drop", () => setTimeout(ready, 0));
+
   $("doRelease").onclick = async () => {
     const ok = await REQ.confirm({
       title: "Release this data?",
@@ -202,7 +210,9 @@
     btn.disabled = true; btn.textContent = "Releasing...";
     // always tell the server (it is what marks the request Complete for everyone)
     const fd = new FormData();
+    const newLinks = pick.links();
     newFiles.forEach((f) => fd.append("file[]", f, f.name));
+    newLinks.forEach((u) => fd.append("links[]", u));
     fd.append("delivery", delivery);
     fd.append("message", msg);
     if (delivery === "email") fd.append("official_email", officialEmail);
@@ -214,15 +224,16 @@
     }
     x.status = "Complete"; x.delivery = delivery; x.message = msg;
     x.files = remainingExisting.map((f) => ({ name: f.name, size: f.size }))
-      .concat(newFiles.map((f) => ({ name: f.name, size: mb(f.size) })));
+      .concat(newFiles.map((f) => ({ name: f.name, size: mb(f.size) })),
+        newLinks.map((u) => ({ name: "Google Drive link", size: "Google Drive", link: u })));
     delete x.file; // superseded by x.files, which can hold more than one
     if (delivery === "email") x.officialEmail = officialEmail; else delete x.officialEmail;
-    x.releasedAt = now; x.releasedBy = "Manager"; x.privacyCheck = true;
+    x.releasedAt = now; x.releasedBy = WHO; x.privacyCheck = true;
     (x.timeline = x.timeline || []).push(
-      { t: now, text: "Data released by Manager via " + DEL[delivery].short },
+      { t: now, text: "Data released by " + WHO + " via " + DEL[delivery].short },
       { t: now + 1, text: "Status set to Complete" });
-    S.log(data, "Manager", "Data Release", "Released data", ref);
-    S.log(data, "Manager", "Data Release", "Status set to Complete", ref);
+    S.log(data, WHO, "Data Release", "Released data", ref);
+    S.log(data, WHO, "Data Release", "Status set to Complete", ref);
     S.save(data);
     // load what the database now holds (status Complete, the files and the secure download links),
     // so the review queue, the dashboards and the public board all agree

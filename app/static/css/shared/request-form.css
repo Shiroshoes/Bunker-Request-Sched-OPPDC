@@ -49,3 +49,8 @@
 .file-name a { color: inherit; text-decoration: none; }
 .file-name a:hover { color: var(--link); text-decoration: underline; }
 .file-name em { font-style: normal; font-weight: 600; color: var(--link); }
+
+/* Google Drive link box */
+.link-row { display: flex; gap: 8px; margin: 10px 0 4px; }
+.link-row .input { flex: 1; min-width: 0; }
+.link-row .btn { flex: none; }

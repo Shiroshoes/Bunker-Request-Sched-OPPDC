@@ -16,6 +16,7 @@ require_once __DIR__ . '/../models/RequestModel.php';
 require_once __DIR__ . '/../models/ReleaseModel.php';
 require_once __DIR__ . '/../core/Mailer.php';
 require_once __DIR__ . '/../core/FileStore.php';
+require_once __DIR__ . '/../core/DriveLink.php';
 
 class ReleaseController
 {
@@ -40,8 +41,11 @@ class ReleaseController
         // one file per field — normalize that into a plain list below.
         $raw = $_FILES['file'] ?? null;
         $count = $raw && is_array($raw['name'] ?? null) ? count($raw['name']) : 0;
-        if ($count === 0 || $raw['name'][0] === '') {
-            self::respond(422, ['error' => 'Attach at least one file before releasing.']);
+        if ($count && $raw['name'][0] === '') $count = 0;
+        [$links, $linkError] = DriveLink::parse($_POST['links'] ?? []);
+        if ($linkError) { self::respond(422, ['error' => $linkError]); return; }
+        if ($count === 0 && !$links) {
+            self::respond(422, ['error' => 'Attach at least one file or Google Drive link before releasing.']);
             return;
         }
         $files = [];
@@ -58,6 +62,8 @@ class ReleaseController
                 'name' => $raw['name'][$i], 'tmp_name' => $raw['tmp_name'][$i], 'size' => $raw['size'][$i],
             ];
         }
+
+        foreach ($links as $url) $files[] = ['name' => 'Google Drive link', 'link' => $url, 'size' => 0];
 
         $delivery = $_POST['delivery'] ?? 'link';
         $message = $_POST['message'] ?? null;
@@ -101,7 +107,7 @@ class ReleaseController
 
         $deliveryShort = ['link' => 'secure download link', 'email' => 'official email', 'hand' => 'hand-over'][$delivery] ?? 'secure download link';
 
-        RequestModel::setStatus($params['ref'], 'completed', $actor['id'], 'Data released by Manager via ' . $deliveryShort, 'on_going');
+        RequestModel::setStatus($params['ref'], 'completed', $actor['id'], 'Data released by ' . ReleaseModel::releaserLabel((int) $actor['id']) . ' via ' . $deliveryShort, 'on_going');
         RequestModel::addTimeline($params['ref'], 'Status set to Complete', $actor['id'], 'on_going', 'completed');
         Audit::log($actor['id'], 'Released data', 'request', (int) $row['id'], (int) $row['id'], null, null, null, self::ROLE_LABEL);
         Audit::log($actor['id'], 'Status set to Complete', 'request', (int) $row['id'], (int) $row['id'], null, null, null, self::ROLE_LABEL);
@@ -121,7 +127,7 @@ class ReleaseController
         $cfg = Mailer::config();
         $limit = (int) ($cfg['max_attachment_mb'] ?? 20) * 1024 * 1024;
         $db = Database::connection();
-        $q = $db->prepare('SELECT file_name, stored_file_id, file_size_kb FROM release_files WHERE release_id = :id AND is_current = 1 ORDER BY id');
+        $q = $db->prepare('SELECT file_name, stored_file_id, file_size_kb, link_url FROM release_files WHERE release_id = :id AND is_current = 1 ORDER BY id');
         $q->execute(['id' => $releaseId]);
         $files = $q->fetchAll();
         $total = array_sum(array_map(fn($f) => (int) $f['file_size_kb'] * 1024, $files));
@@ -130,8 +136,10 @@ class ReleaseController
         }
         $att = array_map(fn($f) => [
             'name' => $f['file_name'], 'mime' => FileStore::mimeFor($f['file_name']), 'data' => FileStore::read((int) $f['stored_file_id']),
-        ], $files);
-        $text = "Good day,\r\n\r\nThe data you requested (" . $row['reference_no'] . ") from the Office of the Provincial Planning and Development Coordinator (OPPDC) Bataan is attached to this email.\r\n"
+        ], array_values(array_filter($files, fn($f) => empty($f['link_url']))));
+        $links = array_values(array_filter(array_column($files, 'link_url')));
+        $text = "Good day,\r\n\r\nThe data you requested (" . $row['reference_no'] . ") from the Office of the Provincial Planning and Development Coordinator (OPPDC) Bataan is " . ($links ? "provided below" . ($att ? " and attached to this email" : "") : "attached to this email") . ".\r\n"
+              . ($links ? "\r\nGoogle Drive:\r\n" . implode("\r\n", $links) . "\r\n" : '')
               . ($message !== '' ? "\r\nMessage from the Manager:\r\n" . $message . "\r\n" : '')
               . "\r\nPlease use it only for the purpose stated in your request. It may contain information covered by the Data Privacy Act of 2012 (RA 10173).\r\n\r\nThank you.\r\nREQSched, OPPDC Bataan\r\n";
         return Mailer::send($to, 'Data release: ' . $row['reference_no'], $text, $att);

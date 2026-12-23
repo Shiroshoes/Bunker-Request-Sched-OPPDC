@@ -6,6 +6,7 @@
 
 require_once __DIR__ . '/../core/Auth.php';
 require_once __DIR__ . '/../core/Audit.php';
+require_once __DIR__ . '/../core/DriveLink.php';
 require_once __DIR__ . '/../models/RequestModel.php';
 require_once __DIR__ . '/../models/ReviewModel.php';
 require_once __DIR__ . '/../models/ReleaseModel.php';
@@ -51,19 +52,23 @@ class RequestController
             $d = json_decode(file_get_contents('php://input'), true) ?? [];
         }
         [$files, $fileError] = AttachmentController::validateUploads();
+        [$links, $linkError] = DriveLink::parse($d['links'] ?? []);
+        $fileError = $fileError ?: $linkError;
 
         $errors = [];
         if (empty($d['office'])) $errors['office'] = 'Please enter the requesting office.';
         if (empty($d['desc']))   $errors['desc']   = 'Please describe what is being requested.';
-        if (empty($d['deadline'])) $errors['date'] = "Please choose a deadline date.";
+        if (!RequestModel::validProposalDate($d['proposalDate'] ?? null)) $errors['date'] = 'Choose a proposal date that is today or earlier.';
         if (!in_array($d['type'] ?? '', ['dataset', 'other'], true)) $errors['type'] = 'Choose a request type.';
         if ($fileError)  $errors['files'] = $fileError;
-        elseif (!$files) $errors['files'] = 'Attach the formal request (letter or signed form) so it can be validated.';
+        elseif (!$files && !$links) $errors['files'] = 'Attach the formal request (file or Google Drive link) so it can be validated.';
+        elseif (count($files) + count($links) > AttachmentController::MAX_FILES) $errors['files'] = 'A request can have up to ' . AttachmentController::MAX_FILES . ' attachments.';
         if ($errors) { self::respond(422, ['errors' => $errors]); return; }
 
         $ref = RequestModel::create($d, $actor['id']);
         $newRow = RequestModel::find($ref);
-        $n = AttachmentController::store($files, (int) $newRow['id'], $actor['id']);
+        $n = AttachmentController::store($files, (int) $newRow['id'], $actor['id'])
+           + AttachmentController::storeLinks($links, (int) $newRow['id'], $actor['id']);
         Audit::log($actor['id'], 'Attached formal request', 'request', (int) $newRow['id'], (int) $newRow['id'], null, null, "$n file(s)", 'Receiving');
         Audit::log($actor['id'], 'Recorded new request', 'request', (int) $newRow['id'], (int) $newRow['id'], null, null, null, 'Receiving');
         Audit::log($actor['id'], 'Forwarded to Manager', 'request', (int) $newRow['id'], (int) $newRow['id'], null, null, null, 'Receiving');
@@ -102,18 +107,20 @@ class RequestController
             ? (json_decode($_POST['data'], true) ?? [])
             : (json_decode(file_get_contents('php://input'), true) ?? []);
         [$files, $fileError] = AttachmentController::validateUploads();
+        [$links, $linkError] = DriveLink::parse($d['links'] ?? []);
+        $fileError = $fileError ?: $linkError;
 
         $errors = [];
         if (empty($d['office']))   $errors['office'] = 'Please enter the requesting office.';
         if (empty($d['desc']))     $errors['desc']   = 'Please describe what is being requested.';
-        if (empty($d['deadline'])) $errors['date']   = 'Please choose a deadline date.';
+        if (!RequestModel::validProposalDate($d['proposalDate'] ?? null)) $errors['date'] = 'Choose a proposal date that is today or earlier.';
         if (!in_array($d['type'] ?? '', ['dataset', 'other'], true)) $errors['type'] = 'Choose a request type.';
 
         // attachments: which to drop, which to add, and at least one must remain
         $existing = AttachmentModel::forRequest((int) $row['id']);
         $existingIds = array_map(fn($a) => (int) $a['id'], $existing);
         $remove = array_values(array_intersect($existingIds, array_map('intval', (array) ($d['remove'] ?? []))));
-        $left = count($existing) - count($remove) + count($files);
+        $left = count($existing) - count($remove) + count($files) + count($links);
         if ($fileError)                              $errors['files'] = $fileError;
         elseif ($left < 1)                           $errors['files'] = 'Keep or attach the formal request (letter or signed form).';
         elseif ($left > AttachmentController::MAX_FILES) $errors['files'] = 'A request can have up to ' . AttachmentController::MAX_FILES . ' attachments.';
@@ -123,7 +130,8 @@ class RequestController
         foreach ($remove as $id) {
             AttachmentModel::delete($id, (int) $row['id']);
         }
-        $added = $files ? AttachmentController::store($files, (int) $row['id'], $actor['id']) : 0;
+        $added = AttachmentController::store($files, (int) $row['id'], $actor['id'])
+               + AttachmentController::storeLinks($links, (int) $row['id'], $actor['id']);
 
         $note = ($added || $remove) ? "+$added / -" . count($remove) . ' file(s)' : null;
         Audit::log($actor['id'], 'Edited request details', 'request', (int) $row['id'], (int) $row['id'], null, null, $note, 'Receiving');
@@ -187,6 +195,7 @@ class RequestController
             'office'    => $row['office_name'],
             'type'      => $row['type'],
             'status'    => RequestModel::STATUS_TO_JS[$row['status']] ?? $row['status'],
+            'proposalDate' => $row['proposal_date'] ?? substr($row['received_at'], 0, 10),
             'deadline'  => RequestModel::toMs($row['deadline_at']),
             'received'  => RequestModel::toMs($row['received_at']),
             // internal-only: a Staff member sees the contact person only on requests they recorded
@@ -229,7 +238,7 @@ class RequestController
                 $file = ReleaseModel::currentFile((int) $release['id']);
                 $out['delivery'] = ReleaseModel::DELIVERY_TO_JS[$release['delivery_method']] ?? 'link';
                 $out['releasedAt'] = RequestModel::toMs($release['released_at']);
-                $out['releasedBy'] = 'Manager';
+                $out['releasedBy'] = ReleaseModel::releaserLabel((int) $release['released_by']);
                 $out['links'] = ReleaseModel::links((int) $release['id']);
                 $files = ReleaseModel::files((int) $release['id']);
                 if ($files) $out['files'] = $files;
@@ -237,7 +246,7 @@ class RequestController
                     $sizeKb = (int) $file['file_size_kb'];
                     $out['file'] = [
                         'name' => $file['file_name'],
-                        'size' => $sizeKb >= 1024 ? round($sizeKb / 1024, 1) . ' MB' : $sizeKb . ' KB',
+                        'size' => !empty($file['link_url']) ? 'Google Drive' : ($sizeKb >= 1024 ? round($sizeKb / 1024, 1) . ' MB' : $sizeKb . ' KB'),
                     ];
                 }
             }

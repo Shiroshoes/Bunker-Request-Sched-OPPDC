@@ -9,6 +9,7 @@
   const $ = (id) => document.getElementById(id);
 
   const ROLE = "Review & Scheduling";
+  const WHO = REQ.currentRole() === "admin" ? "Admin" : "Manager"; // both use this page
   const CHECKS = [
     "Request details are complete",
     "Requested data is available",
@@ -19,13 +20,15 @@
 
   let sel = new URLSearchParams(location.search).get("ref");
   let mode = "auto";
-  let view = "active"; // "active" | "archived": the Manager's own archive
+  let view = "active"; // "active" | "archived": this role's archive
+  let term = ""; // search box
+  const hit = (r) => !term || [r.ref, r.office, S.typeLabel(r.type), r.status].some((v) => String(v || "").toLowerCase().includes(term));
 
   const allReqs = () => S.load().requests;
   const openOnes = () => allReqs().filter((r) => r.status === "Pending" || r.status === "On-going");
   const queue = () => (view === "archived"
-    ? allReqs().filter((r) => r.archived).sort((a, b) => b.archived - a.archived)
-    : openOnes().filter((r) => !r.archived).sort((a, b) => a.deadline - b.deadline));
+    ? allReqs().filter((r) => r.archived && hit(r)).sort((a, b) => b.archived - a.archived)
+    : openOnes().filter((r) => !r.archived && hit(r)).sort((a, b) => a.deadline - b.deadline));
   const current = () => queue().find((r) => r.ref === sel);
 
   // ---------------- queue ----------------
@@ -42,7 +45,7 @@
         <div class="q-top"><b>${esc(r.ref)}</b>${S.statusPill(r.status)}</div>
         <div class="q-office">${esc(r.office)}</div>
         <div class="q-left">Archived ${esc(S.dateShort(r.archived))}</div></button>`).join("")
-        : `<p class="panel-sub">Nothing is archived. Archive requests you no longer need in your queue.</p>`;
+        : `<p class="panel-sub">${term ? "No archived requests match your search." : "Nothing is archived. Archive requests you no longer need in your queue."}</p>`;
       return;
     }
     $("queue").innerHTML = q.length ? q.map((r) => {
@@ -51,7 +54,7 @@
         <div class="q-top"><b>${esc(r.ref)}</b>${S.priorityPill(lv)}</div>
         <div class="q-office">${esc(r.office)}</div>
         <div class="q-left ${cls}">${S.fmtLeft(S.left(r))}</div></button>`;
-    }).join("") : `<p class="panel-sub">No requests are waiting for review.</p>`;
+    }).join("") : `<p class="panel-sub">${term ? "No requests match your search." : "No requests are waiting for review."}</p>`;
   }
 
   // ---------------- detail ----------------
@@ -74,15 +77,16 @@
     const box = $("attBody");
     if (!box || box.dataset.ref !== ref) return;
     const items = list || [];
-    box.innerHTML = items.map((a, i) => `<div class="att-item">
+    const docs = items.filter((a) => !a.link);
+    box.innerHTML = items.map((a) => a.link ? S.linkItem(a) : `<div class="att-item">
             <span class="att-ico">${icon(/^(png|jpe?g)$/.test(a.ext) ? "photo" : "document-text")}</span>
             <span class="att-name">${esc(a.name)}<small>${esc(a.ext.toUpperCase())} &middot; ${esc(a.size)}</small></span>
-            <button type="button" class="btn btn-outline btn-sm" data-view="${i}">View</button>
+            <button type="button" class="btn btn-outline btn-sm" data-view="${docs.indexOf(a)}">View</button>
             <a class="btn btn-outline btn-sm" href="${esc(a.url)}" download>${icon("arrow-down-tray")}Download</a></div>`).join("")
       || '<p class="hint">No attached documents are on file for this request.</p>';
     box.onclick = (e) => {
       const v = e.target.closest("[data-view]");
-      if (v) REQFileView.open(items, Number(v.dataset.view)); // pop-up, not a new tab
+      if (v) REQFileView.open(docs, Number(v.dataset.view)); // pop-up, not a new tab
     };
   }
   async function loadAttachments(ref) {
@@ -92,6 +96,7 @@
     const res = await REQ.api("GET", "/api/requests/" + encodeURIComponent(ref) + "/attachments");
     attCache[ref] = res.ok ? res.data.attachments : null;
     paintAttachments(ref, attCache[ref]);
+    if (res.status === 403 && box && box.dataset.ref === ref) box.innerHTML = `<p class="hint">${esc(res.data.error)}</p>`;
   }
 
   function renderDetail() {
@@ -124,7 +129,7 @@
         <span class="dl">Deadline: ${esc(S.when(r.deadline))}</span>
       </div>
 
-      <div class="blk"><h3>Priority <span>(Manager decision)</span></h3>
+      <div class="blk"><h3>Priority <span>(${WHO} decision)</span></h3>
         <div class="seg" role="group" aria-label="Priority">${MODES.map((m) => `<button type="button" data-mode="${m[0]}" class="${m[0] === mode ? "on" : ""}" aria-pressed="${m[0] === mode}">${m[1]}</button>`).join("")}</div>
         <p class="hint" id="hint"></p>
       </div>
@@ -136,12 +141,12 @@
 
       <div class="blk"><h3>Schedule <span>(set automatically)</span></h3>
         <dl class="sched">
-          <div><dt>Start date</dt><dd>${esc(S.dateShort(r.received))}<small>Day Staff recorded the request</small></dd></div>
-          <div><dt>Target completion</dt><dd>${esc(S.when(r.deadline))}<small>Deadline set by Staff</small></dd></div>
+          <div><dt>Start date</dt><dd>${esc(S.dateShort(S.parseDT(r.proposalDate || S.ymd(r.received))))}<small>Proposal date</small></dd></div>
+          <div><dt>Target completion</dt><dd>${esc(S.when(r.deadline))}<small>1 month after the proposal date</small></dd></div>
         </dl>
       </div>
 
-      <div class="blk"><h3>Status <span>(updated by Manager)</span></h3>
+      <div class="blk"><h3>Status <span>(updated by ${WHO})</span></h3>
         <div class="stepper">
           <span class="step-pill ${ongoing ? "done" : "now"}">Pending</span>${icon("arrow-right")}
           <span class="step-pill ${ongoing ? "now" : ""}">On-going</span>${icon("arrow-right")}
@@ -203,7 +208,9 @@
     if (on) {
       const ok = await confirm({
         title: `Archive ${ref}?`,
-        message: `It is ${r ? r.status : "open"}. Archiving removes it from your review queue and from the Staff member's active list too (they will see it as archived). The request itself and the public board are not changed, and either of you can restore it any time.`,
+        message: WHO === "Admin"
+          ? `It is ${r ? r.status : "open"}. Archiving removes it from your own queue and board only. The request and other people's lists are not changed, and you can restore it any time.`
+          : `It is ${r ? r.status : "open"}. Archiving removes it from your review queue and from the Staff member's active list too (they will see it as archived). The request itself and the public board are not changed, and either of you can restore it any time.`,
         confirmText: "Archive", tone: "warn", iconName: "archive-box",
       });
       if (!ok) return;
@@ -237,7 +244,7 @@
     const modeChanged = (r.priorityMode || "auto") !== v.priorityMode;
     Object.assign(r, v);
     if (!r.timeline) r.timeline = [];
-    if (modeChanged) S.log(data, "Manager", ROLE, "Priority set to " + S.level(r), ref);
+    if (modeChanged) S.log(data, WHO, ROLE, "Priority set to " + S.level(r), ref);
     fn(data, r);
     S.save(data);
     return r;
@@ -247,7 +254,7 @@
     const v = collect(), ref = sel;
     const out = await S.remote("POST", `/api/requests/${enc(ref)}/review`, v, "The schedule couldn't be saved.");
     if (!out.ok) return toast("error", "Couldn't save the schedule", out.error);
-    write(v, (d) => S.log(d, "Manager", ROLE, action, ref), ref);
+    write(v, (d) => S.log(d, WHO, ROLE, action, ref), ref);
     render();
     toast("success", okText);
   }
@@ -265,8 +272,8 @@
     const now = Date.now();
     write({}, (d, r) => {
       r.status = "Pending";
-      r.timeline.push({ t: now, text: "Moved back to Pending by Manager" });
-      S.log(d, "Manager", ROLE, "Status set back to Pending", ref);
+      r.timeline.push({ t: now, text: "Moved back to Pending by " + WHO });
+      S.log(d, WHO, ROLE, "Status set back to Pending", ref);
     }, ref);
     delete checkState[ref];
     render();
@@ -280,8 +287,8 @@
     const now = Date.now();
     write(v, (d, r) => {
       r.status = "On-going";
-      r.timeline.push({ t: now, text: "Reviewed and scheduled by Manager" }, { t: now + 1, text: "Status set to On-going" });
-      S.log(d, "Manager", ROLE, "Status set to On-going", ref);
+      r.timeline.push({ t: now, text: "Reviewed and scheduled by " + WHO }, { t: now + 1, text: "Status set to On-going" });
+      S.log(d, WHO, ROLE, "Status set to On-going", ref);
     }, ref);
     delete checkState[ref];
     render();
@@ -292,12 +299,21 @@
     if (!v.checks.every(Boolean)) return toast("warning", "Finish the review checklist", "Tick every item before releasing the data.");
     const out = await S.remote("POST", `/api/requests/${enc(ref)}/review`, v, "The schedule couldn't be saved.");
     if (!out.ok) return toast("error", "Couldn't continue", out.error);
-    write(v, (d) => S.log(d, "Manager", ROLE, "Updated schedule", ref), ref);
+    write(v, (d) => S.log(d, WHO, ROLE, "Updated schedule", ref), ref);
     location.href = route("release") + "?ref=" + enc(ref);
   }
 
   // ---------------- start ----------------
   function render() { renderQueue(); renderDetail(); }
+  // ---------------- search + status report ----------------
+  $("qSearch").addEventListener("input", (e) => {
+    term = e.target.value.trim().toLowerCase();
+    const before = sel;
+    renderQueue();
+    if (sel !== before) renderDetail();
+  });
+  $("reportBtn").addEventListener("click", () => REQReport.open(() => term));
+
   $("queue").addEventListener("click", (e) => {
     const b = e.target.closest("[data-ref]");
     if (!b) return;

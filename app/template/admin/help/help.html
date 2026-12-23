@@ -61,7 +61,7 @@
             <div class="hero-text">
               <span class="eyebrow">OPPDC Request Management System</span>
               <h2>How can we help you today?</h2>
-              <p>Guide for the <strong>Admin (Account Manager)</strong>. The Admin manages accounts, privacy settings and system updates, and <strong>cannot open request files or datasets</strong>.</p>
+              <p>Guide for the <strong>Admin (Account Manager)</strong>. The Admin manages accounts, privacy settings and system updates, and can <strong>review and schedule requests</strong>. Attached request files stay closed to the Admin while “Attachments visible to Manager only” is on.</p>
             </div>
 
             <form class="help-search" role="search" onsubmit="return false">
@@ -111,12 +111,13 @@
                   <li>Set attachment retention and name the DPO</li>
                   <li>Schedule system updates and turn maintenance mode on or off</li>
                   <li>Review the audit log</li>
+                  <li>Review, schedule and release requests</li>
                 </ul>
               </div>
               <div class="cannot-card" data-searchable>
                 <h4>You cannot</h4>
                 <ul class="cross-list">
-                  <li>Open request files, attachments or datasets</li>
+                  <li>Open request attachments while they are limited to the Manager</li>
                   <li>See or set anyone's password</li>
                   <li>Open, correct or delete a person's data on request (send it to the DPO)</li>
                   <li>Delete audit logs</li>
@@ -246,7 +247,7 @@
             <details class="help-item">
               <summary>Someone asks me to open a request file or attachment for them</summary>
               <div class="item-body">
-                <p>The Admin cannot open request files or datasets. Refer them to the Receiver &amp; Releaser handling the request, or to the DPO if it is a privacy matter.</p>
+                <p>While attachments are limited to the Manager, the Admin cannot open them. Refer them to the Receiver &amp; Releaser handling the request, or to the DPO if it is a privacy matter.</p>
               </div>
             </details>
 
@@ -467,7 +468,6 @@
   </div>
 
   <script src="../../../static/script/shared/layout.js"></script>
-  <script src="../../../static/script/shared/sound.js"></script>
   <script src="../../../static/script/admin/help/help.js"></script>
 </body>
 </html>

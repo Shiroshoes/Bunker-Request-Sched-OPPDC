@@ -20,12 +20,13 @@
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 [hidden] { display: none !important; }
-html { font-size: 16px; }
+html { font-size: 16px; overflow-x: clip; }
 html.tv { font-size: clamp(14px, 1.08vw, 44px); }
 body {
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--navy); -webkit-font-smoothing: antialiased;
   background: radial-gradient(60rem 30rem at 85% -10%, #dde7fb 0%, rgba(221, 231, 251, 0) 70%), var(--bg);
 }
+body { overflow-x: clip; }
 body:has(dialog[open]) { overflow: hidden; }
 .icon { width: 1em; height: 1em; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 button { font-family: inherit; }
@@ -34,7 +35,9 @@ button { font-family: inherit; }
 @keyframes sk { to { background-position: -200% 0; } }
 
 /* ---------- top bar (blue, with the clock) ---------- */
-.bar { background: var(--navy); color: #fff; }
+/* header stays on screen while the page scrolls (not on phones or in TV mode) */
+.bar { position: sticky; top: 0; z-index: 30; background: var(--navy); color: #fff; box-shadow: 0 2px 10px rgba(8, 31, 69, .18); }
+@media (max-width: 700px) { .bar { position: static; } }
 .bar-in { padding: .875rem 2rem; min-height: 4.75rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem 1.5rem; flex-wrap: wrap; }
 .brand { display: flex; align-items: center; gap: .875rem; }
 .logo { width: 3rem; height: 3rem; display: grid; place-items: center; overflow: hidden; background: #fff; color: var(--navy); border-radius: .75rem; font-size: 1.375rem; font-weight: 700; }
@@ -55,13 +58,7 @@ button { font-family: inherit; }
 .bar-btn:hover { background: rgba(255,255,255,.22); }
 .bar-btn:focus-visible { outline-color: #fff; }
 .bar-btn .icon { width: 1.2rem; height: 1.2rem; }
-.bell, .snd-btn { padding: 0; }
-.snd-btn { padding: 0 .85rem; }
-.snd-btn #soundLabel { font-size: .85rem; }
-.snd-btn.hint { animation: sndhint 1.6s ease-in-out infinite; }
-@keyframes sndhint { 50% { box-shadow: 0 0 0 .35rem rgba(255,255,255,.25); } }
-@media (max-width: 700px) { .snd-btn #soundLabel { display: none; } .snd-btn { padding: 0; width: 2.6rem; } }
-.snd-btn.off { opacity: .65; }
+.bell { padding: 0; }
 .bell .badge { position: absolute; top: -.4rem; right: -.4rem; min-width: 1.25rem; height: 1.25rem; padding: 0 .3rem; display: grid; place-items: center; font-size: .72rem; font-weight: 700; color: #fff; background: var(--urgent); border: 2px solid var(--navy); border-radius: 999px; }
 .bell.alert .icon { animation: ring 2.4s ease-in-out infinite; transform-origin: 50% 10%; }
 @keyframes ring { 0%, 70%, 100% { transform: rotate(0); } 75% { transform: rotate(12deg); } 80% { transform: rotate(-10deg); } 85% { transform: rotate(7deg); } 90% { transform: rotate(-4deg); } }

@@ -128,6 +128,11 @@ $pages = [
     '/admin/privacy-access/privacy-access.html' => ['admin/privacy-access/privacy-access.html', $admin],
     '/admin/help/help.html'                     => ['admin/help/help.html', $admin],
 
+    // Admin uses the same Review & Schedule pages as the Manager
+    '/admin/review/review.html'                 => ['manager/review/review.html', $admin],
+    '/admin/release/release.html'               => ['manager/release/release.html', $admin],
+    '/admin/released/released.html'             => ['manager/released/released.html', $admin],
+
     '/manager/dashboard/dashboard.html'         => ['manager/dashboard/dashboard.html', $manager],
     '/manager/review/review.html'               => ['manager/review/review.html', $manager],
     '/manager/release/release.html'             => ['manager/release/release.html', $manager],

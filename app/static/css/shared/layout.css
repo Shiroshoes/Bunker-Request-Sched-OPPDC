@@ -20,6 +20,8 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
+/* no sideways scroll; clip (not hidden) keeps position: sticky working */
+html, body { overflow-x: clip; }
 [hidden] { display: none !important; }
 
 body {
@@ -97,6 +99,7 @@ body.modal-open { overflow: hidden; }
   padding: 22px 32px 20px 18px;
   background: #fff;
   border-bottom: 1px solid #b9c4db;
+  position: sticky; top: 0; z-index: 20;
 }
 .topbar h1 { font-size: 26px; font-weight: 700; letter-spacing: -.3px; }
 .topbar p { margin-top: 4px; font-size: 13.5px; color: var(--muted); }
@@ -406,7 +409,7 @@ tbody tr.row:hover td { background: #fafbfe; }
   .nav { flex-direction: row; flex-wrap: wrap; }
   .nav-label { display: none; }
   .sidebar-foot { margin-top: 0; flex-direction: row; align-items: center; }
-  .topbar { flex-direction: column; align-items: flex-start; padding: 18px; }
+  .topbar { flex-direction: column; align-items: flex-start; padding: 18px; position: static; }
   .content { padding: 22px 16px 40px; }
   .row-2 { grid-template-columns: 1fr; }
 }
@@ -574,7 +577,7 @@ table, .stat strong, .sstat strong, .tab-count { font-variant-numeric: tabular-n
   .sidebar.menu-open .nav-item { padding: 13px 12px; }
   .sidebar .collapse-btn { display: none; }
   .nav-label { display: block; margin: 12px 0 2px; }
-  .topbar { gap: 12px; }
+  .topbar { gap: 12px; position: static; }
   .topbar-tools { flex-wrap: wrap; }
   .table-scroll, .table-card { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .filters { gap: 8px; }
@@ -591,3 +594,37 @@ table, .stat strong, .sstat strong, .tab-count { font-variant-numeric: tabular-n
   .btn { min-height: 42px; }
   .topbar h1 { font-size: 22px; }
 }
+
+/* ---------- status report dialog ---------- */
+.rep-dlg { width: min(440px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: 14px; box-shadow: 0 20px 60px rgba(11, 42, 91, .3); color: var(--navy); }
+.rep-dlg::backdrop { background: rgba(11, 42, 91, .4); }
+.rep-form { display: grid; gap: 12px; padding: 22px; }
+.rep-form h2 { margin: 0; font-size: 18px; }
+.rep-lead { margin: -4px 0 4px; font-size: 13px; color: var(--muted); }
+.rep-f { display: grid; gap: 4px; font-size: 12.5px; font-weight: 600; }
+.rep-f select, .rep-f input { height: 38px; padding: 0 10px; font: inherit; font-weight: 400; color: var(--navy); background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+.rep-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rep-dates[hidden] { display: none; }
+.rep-check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.rep-note, .rep-count { margin: 0; font-size: 12.5px; color: var(--muted); }
+.rep-count { font-weight: 600; color: var(--navy); }
+.rep-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.rep-actions .icon { width: 16px; height: 16px; margin-right: 6px; }
+
+/* visually hidden, including <table class="sr-only">: tables ignore width/height/overflow,
+   so without this the chart data tables stretched the page sideways and downwards */
+.sr-only { position: absolute !important; width: 1px !important; height: 1px !important; min-width: 0 !important; margin: -1px !important; padding: 0 !important; overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap !important; border: 0 !important; }
+table.sr-only, table.sr-only tbody, table.sr-only tr, table.sr-only td, table.sr-only th, table.sr-only caption { display: block; }
+
+/* sign out dialog: small and plain */
+.dlg-signout { --w: 340px; border-radius: 12px; text-align: center; }
+.dlg-signout .so-body { padding: 28px 24px 8px; }
+.dlg-signout .so-body h3 { font-size: 17px; font-weight: 700; }
+.dlg-signout .so-lead { margin-top: 6px; font-size: 13.5px; color: var(--muted); }
+.dlg-signout .so-user { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 18px; padding: 0; background: none; border: 0; text-align: left; }
+.dlg-signout .so-user .so-av { width: 34px; height: 34px; }
+.dlg-signout .so-user strong { font-size: 13.5px; }
+.dlg-signout .so-user span { font-size: 12px; }
+.dlg-signout .dlg-foot { border-top: 0; padding: 22px 24px 24px; }
+.dlg-signout .dlg-foot .btn { height: 40px; }
+@media (max-width: 480px) { .dlg-signout .dlg-foot { flex-direction: row; } }

@@ -205,6 +205,7 @@
           <div><dt>Contact person</dt><dd>${esc(r.contact || "None")}</dd></div>
           <div><dt>Request type</dt><dd>${esc(S.typeLabel(r.type))}</dd></div>
           <div><dt>Date recorded</dt><dd>${esc(S.when(r.received))}</dd></div>
+          <div><dt>Proposal date</dt><dd>${esc(S.dateShort(S.parseDT(r.proposalDate || S.ymd(r.received))))}</dd></div>
           <div><dt>Deadline</dt><dd>${esc(S.when(r.deadline))}${left ? `<span class="sub">${esc(left)}</span>` : ""}</dd></div>
           ${r.archived ? `<div><dt>Archived on</dt><dd>${esc(S.dateShort(r.archived))}</dd></div>` : ""}
         </dl>
@@ -229,13 +230,14 @@
     const box = vdlg.querySelector("#vAtt");
     if (!box || !vdlg.open) return;
     const items = res.ok ? res.data.attachments : [];
-    box.innerHTML = items.length ? items.map((a, i) => `<div class="att-item">
+    const docs = items.filter((a) => !a.link);
+    box.innerHTML = items.length ? items.map((a) => a.link ? S.linkItem(a) : `<div class="att-item">
         <span class="att-ico">${icon(/^(png|jpe?g)$/.test(a.ext) ? "photo" : "document-text")}</span>
         <span class="att-name">${esc(a.name)}<small>${esc(a.ext.toUpperCase())} &middot; ${esc(a.size)}</small></span>
-        <button type="button" class="btn btn-outline btn-sm" data-vf="${i}">View</button>
+        <button type="button" class="btn btn-outline btn-sm" data-vf="${docs.indexOf(a)}">View</button>
         <a class="btn btn-outline btn-sm" href="${esc(a.url)}" download>${icon("arrow-down-tray")}Download</a></div>`).join("")
       : `<p class="hint">${res.ok ? "No documents are attached." : "No documents are on file for this request."}</p>`;
-    box.onclick = (e) => { const v = e.target.closest("[data-vf]"); if (v) REQFileView.open(items, Number(v.dataset.vf)); };
+    box.onclick = (e) => { const v = e.target.closest("[data-vf]"); if (v) REQFileView.open(docs, Number(v.dataset.vf)); };
   }
 
   // ---------------- edit dialog (same fields as New Request) ----------------
@@ -279,13 +281,10 @@
             <textarea class="input" id="eDesc" maxlength="500">${esc(r.desc || "")}</textarea>
             <span class="field-hint"><span id="eDescCount">${(r.desc || "").length}</span> / 500</span>
             <span class="field-error" id="eDescErr" hidden></span></div>
-          <div class="row-2">
-            <div class="field"><label for="eDate">Deadline (date) *</label>
-              <input class="input" type="date" id="eDate" value="${S.ymd(r.deadline)}" />
-              <span class="field-error" id="eDateErr" hidden></span></div>
-            <div class="field"><label for="eTime">Deadline (time)</label>
-              <input class="input" type="time" id="eTime" value="${S.hm(r.deadline)}" /></div>
-          </div>
+          <div class="field"><label for="eDate">Proposal date *</label>
+            <input class="input" type="date" id="eDate" max="${S.ymd(Date.now())}" value="${esc(r.proposalDate || S.ymd(r.received))}" />
+            <span class="field-hint">The deadline is 1 month after the proposal date. Current deadline: ${esc(S.when(r.deadline))}</span>
+            <span class="field-error" id="eDateErr" hidden></span></div>
           <div class="field" id="eAttachField"${onServer ? "" : " hidden"}>
             <span class="label">Formal request / supporting documents *</span>
             <div id="eAttach"></div>
@@ -317,27 +316,29 @@
       const office = $("eOffice").value.trim(), contact = $("eContact").value.trim(), desc = $("eDesc").value.trim();
       const date = $("eDate").value, type = form.querySelector('input[name="eType"]:checked').value;
       const sensitive = $("eSensitive").checked;
-      const dl = date ? S.parseDT(date, $("eTime").value) : NaN;
-      const dateChanged = date !== S.ymd(r.deadline);
+      const oldDate = r.proposalDate || S.ymd(r.received);
+      const dateChanged = date !== oldDate;
+      const dl = !dateChanged ? r.deadline : date ? S.dueFrom(date) : NaN;
+      if (pick) pick.flushLink();
 
       bad("eOffice", office ? "" : "Please enter the requesting office.");
       bad("eDesc", desc ? "" : "Please describe what is being requested.");
-      bad("eDate", !date ? "Please choose a deadline date." : dateChanged && date < S.ymd(Date.now()) ? "The deadline can't be in the past." : "");
+      bad("eDate", !date ? "Please choose the proposal date." : date > S.ymd(Date.now()) ? "The proposal date can't be in the future." : "");
       if (pick) bad("eFiles", pick.count() ? "" : "Keep or attach the formal request (letter or signed form) so it can be validated.");
-      if (!office || !desc || !date || (dateChanged && date < S.ymd(Date.now())) || (pick && !pick.count())) {
+      if (!office || !desc || !date || date > S.ymd(Date.now()) || (pick && !pick.count())) {
         const first = dlg.querySelector(".input.invalid"); if (first) first.focus(); else if (pick) pick.focus();
         return;
       }
 
-      const docsChanged = !!pick && (pick.files().length > 0 || pick.removed().length > 0);
+      const docsChanged = !!pick && (pick.files().length > 0 || pick.links().length > 0 || pick.removed().length > 0);
       const changed = docsChanged || r.office !== office || (r.contact || "") !== contact || (r.desc || "") !== desc ||
-        r.type !== type || !!r.sensitive !== sensitive || r.deadline !== dl;
+        r.type !== type || !!r.sensitive !== sensitive || dateChanged;
       if (!changed) { closeDialog(dlg); toast("info", "Nothing to save", "You didn't change anything."); return; }
 
       const btn = $("eSave");
       if (onServer) {
         const fd = new FormData();
-        fd.append("data", JSON.stringify({ office, contact, desc, type, sensitive, deadline: dl, remove: pick.removed() }));
+        fd.append("data", JSON.stringify({ office, contact, desc, type, sensitive, proposalDate: date, links: pick.links(), remove: pick.removed() }));
         pick.files().forEach((f) => fd.append("files[]", f, f.name));
         btn.disabled = true; btn.textContent = pick.files().length ? "Uploading..." : "Saving...";
         const out = await REQ.api("PUT", `/api/requests/${encodeURIComponent(ref)}`, fd);
@@ -354,7 +355,7 @@
 
       const data = S.load();
       const x = data.requests.find((q) => q.ref === ref);
-      Object.assign(x, { office, contact, desc, type, sensitive, deadline: dl });
+      Object.assign(x, { office, contact, desc, type, sensitive, proposalDate: date, deadline: dl });
       if (pick) x.attachments = pick.count();
       S.log(data, "Staff", "Receiving", "Edited request details", ref);
       S.save(data);
@@ -377,8 +378,8 @@
   $("csvBtn").addEventListener("click", () => {
     const arch = tab === "archived";
     REQ.exportCSV(arch ? "submissions-archived" : "submissions",
-      ["Reference no.", "Requesting office", "Contact person", "Type", "Status", "Date recorded", "Deadline"].concat(arch ? ["Archived on"] : []),
-      visible().map((r) => [r.ref, r.office, r.contact || "", S.typeLabel(r.type), r.status, S.dateShort(r.received), S.when(r.deadline)]
+      ["Reference no.", "Requesting office", "Contact person", "Type", "Status", "Date recorded", "Proposal date", "Deadline"].concat(arch ? ["Archived on"] : []),
+      visible().map((r) => [r.ref, r.office, r.contact || "", S.typeLabel(r.type), r.status, S.dateShort(r.received), r.proposalDate || S.ymd(r.received), S.when(r.deadline)]
         .concat(arch ? [S.dateShort(r.archived)] : [])));
   });
   $("search").addEventListener("input", (e) => { filters.q = e.target.value.trim().toLowerCase(); page = 1; render(); });

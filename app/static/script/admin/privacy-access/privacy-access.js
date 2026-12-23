@@ -11,8 +11,8 @@
   // ---- who can do what ----   yes | no | own   for Admin 1, Admin 2, Admin 3
   const CAPABILITIES = [
     ["Encode and classify requests", ["yes", "no", "no"]],
-    ["Review, schedule, set priority", ["no", "yes", "no"]],
-    ["Release data to offices", ["no", "yes", "no"]],
+    ["Review, schedule, set priority", ["no", "yes", "yes"]],
+    ["Release data to offices", ["no", "yes", "yes"]],
     ["View sensitive requests", ["no", "yes", "no"]],
     ["View attachments", ["no", "yes", "no"]],
     ["Manage accounts and roles", ["no", "no", "yes"]],

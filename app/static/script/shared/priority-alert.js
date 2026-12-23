@@ -44,8 +44,8 @@
       : hours >= 1 ? `${plural(hours, "hour")} ${plural(mins % 60, "minute")}` : plural(Math.max(mins, 1), "minute");
     return over ? `overdue by ${t}` : `${t} left`;
   }
-  const sound = (kind) => { if (window.REQSound) REQSound.play(kind); };
-  const say = (text, delay) => { if (window.REQSound) setTimeout(() => REQSound.speak(text), delay || 0); };
+  const sound = () => {}; // sound and voice announcements were removed
+  const say = () => {};
 
   // what the voice says for the popup
   function announcement(urgent, high) {
@@ -71,7 +71,7 @@
         <span class="ua-left">${esc(leftText(r.msLeft))}</span>
       </div>`;
     const admin = REQ.currentRole() === "admin";
-    const voice = !!window.REQSound && !!window.speechSynthesis;
+    const voice = false;
 
     if (!popup) {
       popup = document.createElement("dialog");

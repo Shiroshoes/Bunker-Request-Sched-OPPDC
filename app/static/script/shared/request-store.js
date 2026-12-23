@@ -114,6 +114,13 @@
   const hm = (t) => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
   const parseDT = (date, time) => new Date(`${date}T${time || "00:00"}`).getTime();
 
+  // 1 month after the proposal date at 5:00 PM (same rule as RequestModel::deadlineFrom)
+  function dueFrom(date) {
+    const [y, m, d] = date.split("-").map(Number);
+    const last = new Date(y, m + 1, 0).getDate();
+    return new Date(y, m, Math.min(d, last), 17, 0).getTime();
+  }
+
   // ---------------- time left and priority ----------------
   // Urgent: overdue or 1 day or less. High: 2 to 3 days. Medium: 4 to 7. Low: more than 7.
   // (the same rules as the Admin board and the Help page)
@@ -163,11 +170,20 @@
     });
   }
 
+  // one attachment that is a Google Drive link instead of an uploaded file
+  function linkItem(a) {
+    const u = String(a.link).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+    return `<div class="att-item">
+        <span class="att-ico">${REQ.icon("document-text")}</span>
+        <span class="att-name">Google Drive link<small>${u}</small></span>
+        <a class="btn btn-outline btn-sm" href="${u}" target="_blank" rel="noopener noreferrer">Open in Drive</a></div>`;
+  }
+
   window.REQStore = {
-    linksBlock, bindLinks,
+    linksBlock, bindLinks, linkItem,
     TYPES, OFFICES, typeLabel,
     load, save, reset, log, nextRef, sync, remote, watch, archive,
-    dateShort, time12, when, ymd, hm, parseDT,
+    dateShort, time12, when, ymd, hm, parseDT, dueFrom,
     left, fmtLeft, level, priorityPill, statusPill, files,
   };
 })();

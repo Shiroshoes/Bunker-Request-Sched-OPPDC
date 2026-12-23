@@ -58,16 +58,11 @@
             <span class="field-error" id="descErr" hidden></span>
           </div>
 
-          <div class="row-2">
-            <div class="field">
-              <label for="date">Deadline (date) *</label>
-              <input class="input" type="date" id="date" />
-              <span class="field-error" id="dateErr" hidden></span>
-            </div>
-            <div class="field">
-              <label for="time">Deadline (time)</label>
-              <input class="input" type="time" id="time" value="17:00" />
-            </div>
+          <div class="field">
+            <label for="date">Proposal date *</label>
+            <input class="input" type="date" id="date" />
+            <span class="field-hint" id="dueHint"></span>
+            <span class="field-error" id="dateErr" hidden></span>
           </div>
 
           <div class="field">
@@ -92,9 +87,8 @@
   </div>
 
   <script src="../../../static/script/shared/layout.js"></script>
-  <script src="../../../static/script/shared/sound.js"></script>
   <script src="../../../static/script/shared/request-store.js"></script>
   <script src="../../../static/script/shared/attach-picker.js"></script>
-  <script src="../../../static/script/staff/receive/receive.js"></script>
+  <script src="../../../static/script/Staff/receive/receive.js"></script>
 </body>
 </html>

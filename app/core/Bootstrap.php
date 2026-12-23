@@ -75,6 +75,9 @@ class Bootstrap
             ['releases',            'official_email', 'ALTER TABLE releases ADD COLUMN official_email VARCHAR(255) NULL'],
             ['request_attachments', 'stored_file_id', 'ALTER TABLE request_attachments ADD COLUMN stored_file_id INT UNSIGNED NULL'],
             ['release_files',       'stored_file_id', 'ALTER TABLE release_files ADD COLUMN stored_file_id INT UNSIGNED NULL'],
+            ['requests',            'proposal_date',  'ALTER TABLE requests ADD COLUMN proposal_date DATE NULL'],
+            ['request_attachments', 'link_url',       'ALTER TABLE request_attachments ADD COLUMN link_url VARCHAR(500) NULL'],
+            ['release_files',       'link_url',       'ALTER TABLE release_files ADD COLUMN link_url VARCHAR(500) NULL'],
             ['users',               'avatar_file_id', 'ALTER TABLE users ADD COLUMN avatar_file_id INT UNSIGNED NULL'],
         ];
         foreach ($cols as [$table, $col, $alter]) {

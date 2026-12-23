@@ -16,7 +16,7 @@ class DownloadController
         $tokenHash = hash('sha256', $params['token']);
 
         $stmt = $db->prepare(
-            'SELECT dl.*, rf.file_name, rf.stored_file_id
+            'SELECT dl.*, rf.file_name, rf.stored_file_id, rf.link_url
              FROM download_links dl JOIN release_files rf ON rf.id = dl.release_file_id
              WHERE dl.token_hash = :hash LIMIT 1'
         );
@@ -37,6 +37,11 @@ class DownloadController
                 last_downloaded_ip = :ip
              WHERE id = :id'
         )->execute(['ip' => $_SERVER['REMOTE_ADDR'] ?? null, 'id' => $link['id']]);
+
+        if (!empty($link['link_url'])) {
+            header('Location: ' . $link['link_url']);
+            return;
+        }
 
         if (empty($link['stored_file_id'])) {
             http_response_code(404);

@@ -10,6 +10,14 @@ class ReleaseModel
     public const DELIVERY_TO_JS = ['secure_download_link' => 'link', 'official_email' => 'email', 'hand_over' => 'hand'];
     public const DELIVERY_TO_DB = ['link' => 'secure_download_link', 'email' => 'official_email', 'hand' => 'hand_over'];
 
+    /** "Admin" or "Manager", for the timeline and release details. */
+    public static function releaserLabel(int $userId): string
+    {
+        $q = Database::connection()->prepare('SELECT role FROM users WHERE id = :id');
+        $q->execute(['id' => $userId]);
+        return $q->fetchColumn() === 'admin' ? 'Admin' : 'Manager';
+    }
+
     public static function find(int $requestId): ?array
     {
         $db = Database::connection();
@@ -40,11 +48,12 @@ class ReleaseModel
     public static function files(int $releaseId): array
     {
         $db = Database::connection();
-        $stmt = $db->prepare('SELECT file_name, file_size_kb FROM release_files WHERE release_id = :id AND is_current = 1 ORDER BY id ASC');
+        $stmt = $db->prepare('SELECT file_name, file_size_kb, link_url FROM release_files WHERE release_id = :id AND is_current = 1 ORDER BY id ASC');
         $stmt->execute(['id' => $releaseId]);
         return array_map(function ($f) {
             $kb = (int) $f['file_size_kb'];
-            return ['name' => $f['file_name'], 'size' => $kb >= 1024 ? round($kb / 1024, 1) . ' MB' : $kb . ' KB'];
+            $size = !empty($f['link_url']) ? 'Google Drive' : ($kb >= 1024 ? round($kb / 1024, 1) . ' MB' : $kb . ' KB');
+            return ['name' => $f['file_name'], 'size' => $size, 'link' => $f['link_url'] ?? null];
         }, $stmt->fetchAll());
     }
 
@@ -131,18 +140,20 @@ class ReleaseModel
         try {
         foreach ($uploadedFiles as $uploadedFile) {
             // the bytes go into the database (stored_files), not a folder
-            $storedId = FileStore::put($uploadedFile['tmp_name'], FileStore::mimeFor($uploadedFile['name']));
+            $link = $uploadedFile['link'] ?? null;
+            $storedId = $link ? null : FileStore::put($uploadedFile['tmp_name'], FileStore::mimeFor($uploadedFile['name']));
 
             $stmt = $db->prepare(
-                'INSERT INTO release_files (release_id, file_name, file_path, stored_file_id, file_size_kb, prepared_by, is_current)
-                 VALUES (:release_id, :file_name, :file_path, :sid, :size_kb, :prepared_by, 1)'
+                'INSERT INTO release_files (release_id, file_name, file_path, stored_file_id, link_url, file_size_kb, prepared_by, is_current)
+                 VALUES (:release_id, :file_name, :file_path, :sid, :link, :size_kb, :prepared_by, 1)'
             );
             $stmt->execute([
                 'release_id' => $releaseId,
                 'file_name' => basename($uploadedFile['name']),
-                'file_path' => 'db:' . $storedId,
+                'file_path' => $link ? null : 'db:' . $storedId,
                 'sid' => $storedId,
-                'size_kb' => max(1, (int) ceil($uploadedFile['size'] / 1024)),
+                'link' => $link,
+                'size_kb' => $link ? 0 : max(1, (int) ceil($uploadedFile['size'] / 1024)),
                 'prepared_by' => $releasedBy,
             ]);
             $fileId = (int) $db->lastInsertId();

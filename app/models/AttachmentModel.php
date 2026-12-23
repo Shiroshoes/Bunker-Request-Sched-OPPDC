@@ -20,6 +20,15 @@ class AttachmentModel
         return (int) $db->lastInsertId();
     }
 
+    /** A Google Drive link kept in place of an uploaded file. */
+    public static function addLink(int $requestId, string $url, int $uploadedBy): void
+    {
+        Database::connection()->prepare(
+            'INSERT INTO request_attachments (request_id, file_name, link_url, file_size_kb, uploaded_by)
+             VALUES (:rid, :name, :url, 0, :by)'
+        )->execute(['rid' => $requestId, 'name' => 'Google Drive link', 'url' => $url, 'by' => $uploadedBy]);
+    }
+
     public static function forRequest(int $requestId): array
     {
         $db = Database::connection();

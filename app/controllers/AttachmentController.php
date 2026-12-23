@@ -104,16 +104,28 @@ class AttachmentController
         return $n;
     }
 
+    /** Records Google Drive links (already checked by DriveLink::parse). Returns how many. */
+    public static function storeLinks(array $links, int $requestId, int $uploadedBy): int
+    {
+        foreach ($links as $url) AttachmentModel::addLink($requestId, $url, $uploadedBy);
+        return count($links);
+    }
+
     /** GET /api/requests/{ref}/attachments */
     public static function index(array $params): void
     {
         Auth::requireLogin();
         $row = RequestModel::find($params['ref']);
+        if ($row && Auth::user()['role'] === 'admin' && !self::mayView($row)) {
+            self::json(403, ['error' => 'Attachments are limited to the Manager. To open them as Admin, turn off "Attachments visible to Manager only" in Privacy & Access.']);
+            return;
+        }
         if (!$row || !self::mayView($row)) { self::json(404, ['error' => 'No attachments found.']); return; }
         $list = array_map(fn($a) => [
             'id' => (int) $a['id'], 'name' => $a['file_name'],
-            'size' => self::niceSize((int) $a['file_size_kb']),
-            'ext' => strtolower(pathinfo($a['file_name'], PATHINFO_EXTENSION)),
+            'size' => empty($a['link_url']) ? self::niceSize((int) $a['file_size_kb']) : 'Google Drive',
+            'ext' => empty($a['link_url']) ? strtolower(pathinfo($a['file_name'], PATHINFO_EXTENSION)) : 'link',
+            'link' => $a['link_url'] ?? null,
             'url' => '/api/attachments/' . (int) $a['id'],
         ], AttachmentModel::forRequest((int) $row['id']));
         self::json(200, ['attachments' => $list]);
@@ -152,6 +164,7 @@ class AttachmentController
         $user = Auth::user();
         Audit::log($user['id'], $inline ? 'Viewed attachment' : 'Downloaded attachment', 'request', (int) $a['request_id'], (int) $a['request_id'], null, null, $a['file_name'], ucfirst($user['role']));
 
+        if (!empty($a['link_url'])) { header('Location: ' . $a['link_url']); return; }
         if (empty($a['stored_file_id'])) { http_response_code(404); echo 'File not found.'; return; }
         FileStore::send((int) $a['stored_file_id'], $a['file_name'], FileStore::mimeFor($a['file_name']), $inline);
     }
